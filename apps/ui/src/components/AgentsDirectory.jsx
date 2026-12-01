@@ -76,7 +76,7 @@ export default function AgentsDirectory() {
   const [selectedStatus, setSelectedStatus] = useState("all");
   const location = useLocation();
 
-  const agents = useMemo(() => AGENTS.map(normalizeAgent), []);
+  const agents = useMemo(() => AGENTS.filter((agent) => ["live", "beta"].includes(String(agent.status).toLowerCase())).map(normalizeAgent), []);
   const categories = useMemo(() => [
     { id: "all", label: "All agents" },
     ...Object.entries(CATEGORIES).filter(([id]) => agents.some((a) => a.category === id)).map(([id, label]) => ({ id, label })),

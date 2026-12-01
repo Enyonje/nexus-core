@@ -46,7 +46,13 @@ export default function ToolsIndex() {
             name: "Webhook Payload & Signature Validator",
             description: "Test HMAC headers (Stripe, M-Pesa, GitHub), verify timestamp freshness, and inspect payload schemas.",
             icon: <KeyRound className="h-5 w-5 text-cyan-400" />,
-            path: "/tools/webhook-validator"
+            path: "/tools/webhook-signature-validator"
+        },
+        {
+            name: "Sales Leak Calculator",
+            description: "Estimate the potential value of unanswered enquiries and missed follow-up opportunities.",
+            icon: <Zap className="h-5 w-5 text-amber-400" />,
+            path: "/tools/sales-leak-calculator"
         },
         {
             name: "Audit Log Analyzer",
@@ -71,24 +77,24 @@ export default function ToolsIndex() {
     return (
         <div className="min-h-screen bg-[#070a12] text-slate-100 font-sans pb-16">
             <Helmet>
-                <title>Nexus Core Tools – Free Developer Utilities</title>
+                <title>Free Webhook Validator, Sales-Leak Calculator & Audit Tools</title>
                 <meta
                     name="description"
-                    content="Discover free developer tools from Nexus Core: Webhook Validator, Audit Log Analyzer, Compliance Checker, and CI/CD Validator."
+                    content="Free browser-based utilities for teams and developers: validate Stripe/M-Pesa webhooks, calculate lost lead revenue, and check audit logs."
                 />
 
                 {/* Open Graph tags */}
-                <meta property="og:title" content="Nexus Core Tools – Free Developer Utilities" />
-                <meta property="og:description" content="Discover free developer tools from Nexus Core: Webhook Validator, Audit Log Analyzer, Compliance Checker, and CI/CD Validator." />
+                <meta property="og:title" content="Free Webhook Validator, Sales-Leak Calculator & Audit Tools" />
+                <meta property="og:description" content="Free browser-based utilities for teams and developers: validate Stripe/M-Pesa webhooks, calculate lost lead revenue, and check audit logs." />
                 <meta property="og:url" content="https://nexusthecore.com/tools" />
                 <meta property="og:type" content="website" />
-                <meta property="og:image" content="https://nexusthecore.com/public/og-tools-banner.png" />
+                <meta property="og:image" content="https://nexusthecore.com/og-tools-banner.png" />
 
                 {/* Twitter Card tags */}
                 <meta name="twitter:card" content="summary_large_image" />
-                <meta name="twitter:title" content="Nexus Core Tools – Free Developer Utilities" />
-                <meta name="twitter:description" content="Discover free developer tools from Nexus Core: Webhook Validator, Audit Log Analyzer, Compliance Checker, and CI/CD Validator." />
-                <meta name="twitter:image" content="https://nexusthecore.com/public/og-tools-banner.png" />
+                <meta name="twitter:title" content="Free Webhook Validator, Sales-Leak Calculator & Audit Tools" />
+                <meta name="twitter:description" content="Free browser-based utilities for teams and developers: validate Stripe/M-Pesa webhooks, calculate lost lead revenue, and check audit logs." />
+                <meta name="twitter:image" content="https://nexusthecore.com/og-tools-banner.png" />
 
                 {/* JSON-LD structured data */}
                 <script type="application/ld+json">

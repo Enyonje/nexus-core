@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import { AnimatePresence, motion } from "framer-motion";
 
 import Navbar from "./components/Navbar.jsx";
+import SeoManager from "./components/SeoManager.jsx";
 import CareersPage from "./components/CareersPage.jsx";
 import ContactPage from "./components/ContactPage.jsx";
 import TermsOfServicePage from "./components/TermsOfService.jsx";
@@ -12,9 +13,11 @@ import ArchitecturePage from "./components/ArchitecturePage.jsx";
 import Layout from "./components/Layout.jsx";
 import ExecutionLogsStreamModal from "./components/ExecutionLogsStreamModal.jsx";
 import SEOPillarPage from "./components/SEOPillarPage.jsx";
+import SolutionPage from "./components/SolutionPage.jsx";
 import ToolsIndex from "./components/ToolsIndex";
 import Audit from "./components/Audit.jsx";
 import WebhookValidator from "./components/WebhookValidator.jsx";
+import SalesLeakCalculator from "./components/SalesLeakCalculator.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import BusinessInsights from "./components/BusinessInsights.jsx";
 import IntegrationSettings from "./components/IntegrationSettings.jsx";
@@ -135,6 +138,7 @@ export default function App() {
         color: theme.colors?.text?.primary || "#ffffff",
       }}
     >
+      <SeoManager />
       {showNavbar && <Navbar onToggleTheme={() => setIsDark((prev) => !prev)} isDark={isDark} theme={theme} />}
 
       <Toaster position="top-right" toastOptions={{ style: { background: "#0f172a", color: "#fff", border: "1px solid rgba(255,255,255,0.1)" } }} />
@@ -151,6 +155,9 @@ export default function App() {
             <Route path="/careers" element={<CareersPage />} />
             <Route path="/blog" element={<BlogPage />} />
             <Route path="/blog/:slug" element={<BlogPage />} />
+            <Route path="/solutions/lead-follow-up-automation" element={<SolutionPage />} />
+            <Route path="/solutions/customer-support-ticketing" element={<SolutionPage />} />
+            <Route path="/solutions/social-media-workflow" element={<SolutionPage />} />
             <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
             <Route path="/terms-of-service" element={<TermsOfServicePage />} />
             <Route path="/contact" element={<ContactPage />} />
@@ -170,6 +177,8 @@ export default function App() {
             {/* Free public tools */}
             <Route path="/tools" element={<ToolsIndex />} />
             <Route path="/tools/webhook-validator" element={<WebhookValidator />} />
+            <Route path="/tools/webhook-signature-validator" element={<WebhookValidator />} />
+            <Route path="/tools/sales-leak-calculator" element={<SalesLeakCalculator />} />
             <Route path="/tools/auditloganalyzer" element={<AuditLogAnalyzer />} />
 
             {/* Old URLs */}

@@ -8,10 +8,10 @@ const origin = "https://nexusthecore.com";
 const routes = [
   {
     path: "/",
-    title: "Nexus Core | AI Agents & Business Workflow Automation",
-    description: "Coordinate AI agents and business workflows with controlled tool access, human approvals and execution visibility. Explore Nexus Core.",
-    h1: "AI agents and workflow automation for business teams",
-    body: "Nexus Core brings AI agent capabilities and business workflows into one platform, with controls for access, approvals and execution visibility."
+    title: "Nexus Core — AI Lead Follow-Up, Support & Marketing Tools",
+    description: "Recover cold leads, automate customer support tickets, and streamline social workflows with practical AI tools built for growing teams.",
+    h1: "Recover leads. Organise support. Grow consistently.",
+    body: "Nexus Core brings together LeadRescue for lead follow-up, SupportOps for customer support workflows and SocialOps for social media operations."
   },
   {
     path: "/ai-agents",
@@ -29,15 +29,15 @@ const routes = [
   },
   {
     path: "/agents",
-    title: "AI Agent Directory | Nexus Core",
-    description: "Explore the Nexus Core agent directory, including available products, capabilities and agents under development.",
-    h1: "Explore the Nexus Core agent directory",
-    body: "Browse available AI products and agent capabilities. Product availability and maturity vary by listing."
+    title: "Nexus Core AI Products & Agents | Available Tools",
+    description: "Explore live Nexus Core products for lead recovery, customer support and social media workflow automation.",
+    h1: "Explore available Nexus Core AI products",
+    body: "Discover practical AI products for lead recovery, customer support and social media workflows."
   },
   {
     path: "/pricing",
-    title: "Nexus Core Pricing and Plans",
-    description: "Explore Nexus Core plans for AI agents and business workflow coordination. Contact the team for plan and availability details.",
+    title: "Pricing — Nexus Core AI Workflow & Lead Recovery Plans",
+    description: "Start free and scale with transparent monthly plans for LeadRescue, SupportOps, and SocialOps. No bloated enterprise contracts.",
     h1: "Nexus Core plans",
     body: "Explore platform plans and available options for AI agent-powered business workflows."
   },
@@ -57,10 +57,34 @@ const routes = [
   },
   {
     path: "/blog",
-    title: "AI Agents and Automation Insights | Nexus Core Blog",
-    description: "Read practical articles about AI agents, business workflow automation, customer support operations and technology.",
+    title: "AI Workflow, Lead Follow-Up & Support Guides | Nexus Core",
+    description: "Actionable playbooks, follow-up templates, and workflow guides to help small businesses and agencies close more leads and resolve tickets faster.",
     h1: "AI and business automation insights",
     body: "Explore articles and practical guidance about AI agents, business workflows and customer support operations."
+  },
+  {
+    path: "/solutions/lead-follow-up-automation", title: "Lead Follow-Up Automation for Small Businesses | LeadRescue", description: "Recover unanswered enquiries with organised email and WhatsApp follow-ups. Track lead status, prepare timely messages and keep opportunities moving.", h1: "Lead follow-up automation that helps recover missed sales", body: "Learn how to identify leads that need attention, coordinate follow-ups and keep opportunities moving with LeadRescue."
+  },
+  {
+    path: "/solutions/customer-support-ticketing", title: "Customer Support Ticket Management Software | SupportOps", description: "Organise customer enquiries, assign ticket ownership and coordinate support workflows with SupportOps by Nexus Core.", h1: "Customer support ticket management for growing teams", body: "Organise incoming support conversations, clarify ownership and coordinate escalations."
+  },
+  {
+    path: "/solutions/social-media-workflow", title: "Social Media Workflow Management for Businesses | SocialOps", description: "Plan social content, coordinate campaigns and manage a consistent publishing workflow with SocialOps.", h1: "A more organised social media workflow", body: "Coordinate content planning, campaigns and publishing activity with SocialOps."
+  },
+  {
+    path: "/tools/webhook-signature-validator", title: "Free Webhook Signature Validator | Nexus Core", description: "Validate webhook payload signatures and inspect request data for integration troubleshooting.", h1: "Free webhook signature validator", body: "Inspect webhook payloads and signatures for integration troubleshooting. Never paste production secrets into a public tool."
+  },
+  {
+    path: "/tools/sales-leak-calculator", title: "Free Sales Leak Calculator | Nexus Core", description: "Estimate potential revenue lost through unanswered enquiries, slow follow-up and missed sales opportunities.", h1: "Free sales leak calculator", body: "Estimate the potential value of missed enquiries and delayed follow-up to understand where revenue may be leaking."
+  },
+  {
+    path: "/blog/how-to-follow-up-on-unanswered-quotes", title: "How to Follow Up on Unanswered Quotes: Email & WhatsApp Templates | Nexus Core", description: "Practical follow-up timing and message templates for unanswered quotes, with email and WhatsApp examples for small businesses.", h1: "How to follow up on unanswered quotes", body: "A practical guide to following up on quotes without sounding pushy, including email and WhatsApp templates."
+  },
+  {
+    path: "/blog/simple-lead-follow-up-system-small-business", title: "A Simple Lead Follow-Up System for Small Businesses | Nexus Core", description: "Build a simple lead follow-up process without a bloated CRM: capture enquiries, assign next actions and follow up consistently.", h1: "A simple lead follow-up system for small businesses", body: "Learn a lightweight process for capturing enquiries, tracking contact status and scheduling follow-up actions."
+  },
+  {
+    path: "/blog/manage-whatsapp-email-support-tickets", title: "How to Manage WhatsApp and Email Customer Support Tickets | Nexus Core", description: "Learn how to organise WhatsApp and email customer enquiries into a consistent ticket workflow with clear ownership and escalation.", h1: "How to manage WhatsApp and email support tickets", body: "A practical guide to organising customer conversations across channels and managing support ownership."
   },
   {
     path: "/supportops",
@@ -82,13 +106,6 @@ const routes = [
     description: "Compare SupportOps plans for AI-assisted customer support workflows. Check current plan details and availability.",
     h1: "SupportOps plans and pricing",
     body: "Review available SupportOps plans and features. Current prices and plan availability are confirmed through the pricing service."
-  },
-  {
-    path: "/supportops/demo",
-    title: "SupportOps Interactive Demo | Nexus Core",
-    description: "Explore the SupportOps demo and see examples of support inbox organisation, ticket workflows and team coordination.",
-    h1: "Explore the SupportOps demo",
-    body: "Explore a demonstration of support inbox and ticket workflows. Demo data is illustrative and does not represent live customer records."
   },
   {
     path: "/contact",
@@ -120,8 +137,8 @@ const routes = [
   },
   {
     path: "/tools",
-    title: "Developer and Operations Tools | Nexus Core",
-    description: "Explore tools from Nexus Core for developers and technology operations teams.",
+    title: "Free Webhook Validator, Sales-Leak Calculator & Audit Tools",
+    description: "Free browser-based utilities for teams and developers: validate Stripe/M-Pesa webhooks, calculate lost lead revenue, and check audit logs.",
     h1: "Developer and operations tools",
     body: "Explore available tools designed to support development and technology operations."
   },
@@ -139,13 +156,11 @@ const routes = [
     h1: "Audit log analyzer",
     body: "Review audit log data with the Nexus Core audit log analyzer."
   },
-  {
-    path: "/compliance/pricing",
-    title: "Cross-Border Compliance Pricing | Nexus Core",
-    description: "Explore plans for customs document auditing, duty calculations and cross-border compliance workflows.",
-    h1: "Cross-Border Compliance plans",
-    body: "Explore available plans for the Cross-Border Compliance product."
-  }
+  { path: "/tools/webhook-signature-validator", title: "Free Webhook Signature Validator | Nexus Core", description: "Validate webhook payload signatures and inspect request data for integration troubleshooting.", h1: "Free webhook signature validator", body: "Inspect webhook payloads and signatures for integration troubleshooting. Never paste production secrets into a public tool." },
+  { path: "/tools/sales-leak-calculator", title: "Free Sales Leak Calculator | Nexus Core", description: "Estimate potential revenue lost through unanswered enquiries, slow follow-up and missed sales opportunities.", h1: "Free sales leak calculator", body: "Estimate the potential value of missed enquiries and delayed follow-up." },
+  { path: "/solutions/lead-follow-up-automation", title: "Lead Follow-Up Automation for Small Businesses | LeadRescue", description: "Recover unanswered enquiries with organised email and WhatsApp follow-ups. Track lead status, prepare timely messages and keep opportunities moving.", h1: "Lead follow-up automation that helps recover missed sales", body: "Identify leads that need attention, coordinate follow-ups and keep opportunities moving with LeadRescue." },
+  { path: "/solutions/customer-support-ticketing", title: "Customer Support Ticket Management Software | SupportOps", description: "Organise customer enquiries, assign ticket ownership and coordinate support workflows with SupportOps by Nexus Core.", h1: "Customer support ticket management for growing teams", body: "Organise incoming support conversations, clarify ownership and coordinate escalations." },
+  { path: "/solutions/social-media-workflow", title: "Social Media Workflow Management for Businesses | SocialOps", description: "Plan social content, coordinate campaigns and manage a consistent publishing workflow with SocialOps.", h1: "A more organised social media workflow", body: "Coordinate content planning, campaigns and publishing activity with SocialOps." },
 ];
 
 const blogArticles = [
@@ -282,8 +297,6 @@ for (const route of routes) {
 
   html = html.replace("</head>", `${meta}\n</head>`);
 
-  const fallback = `<noscript><main><h1>${esc(route.h1)}</h1><p>${esc(route.body)}</p></main></noscript>`;
-  html = html.replace('<div id="root"></div>', `${fallback}<div id="root"></div>`);
 
   const output = path.join(root, route.path === "/" ? "" : route.path.slice(1), "index.html");
   await fs.mkdir(path.dirname(output), { recursive: true });

@@ -29,13 +29,17 @@
       ]
     },
     {
-      "source": "/compliance/(login|register|forgot-password|reset-password|billing)(.*)",
+      "source": "/compliance/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/supportops/demo(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
     },
     {
       "source": "/supportops/(login|agent|admin|management|investor)(.*)",

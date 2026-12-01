@@ -21,6 +21,13 @@ import {
 
 const PRODUCTS = [
   {
+    id: "leadrescue", name: "LeadRescue AI", role: "Your lead recovery workspace", badge: "LEAD FOLLOW-UP & REVENUE",
+    description: "Recover unanswered enquiries with organised lead tracking and timely email and WhatsApp follow-up workflows.",
+    path: "https://leadrescue.nexusthecore.com", icon: Target, accent: "text-amber-300", bg: "bg-amber-400/10", border: "border-amber-400/25", pill: "bg-amber-400/15 text-amber-200 border-amber-400/30",
+    highlights: ["Identify leads that need a response", "Coordinate email and WhatsApp follow-ups", "Keep sales opportunities from going cold"],
+    previewItems: [{label:"Lead recovery",status:"Overdue leads surfaced"},{label:"Follow-up",status:"Email & WhatsApp workflows"},{label:"Pipeline visibility",status:"Track lead activity"}]
+  },
+  {
     id: "socialops",
     name: "SocialOps",
     role: "Your AI marketing team",
@@ -163,9 +170,9 @@ export default function LandingPage() {
   const ActiveIcon = activeProduct.icon;
 
   useEffect(() => {
-    const title = "Nexus Core | AI Agents & Business Workflow Automation";
+    const title = "Nexus Core — AI Lead Follow-Up, Support & Marketing Tools";
     const description =
-      "Coordinate AI agents and business workflows with controlled tool access, human approvals and execution visibility. Explore Nexus Core.";
+      "Recover cold leads, automate customer support tickets, and streamline social workflows with practical AI tools built for growing teams.";
     const canonicalUrl = "https://nexusthecore.com/";
 
     document.title = title;
@@ -231,9 +238,13 @@ export default function LandingPage() {
           <a href="#businesses" className="hover:text-white">
             Who it&apos;s for
           </a>
-          <Link to="/agents" className="hover:text-white">
-            Marketplace
+          <Link to="/solutions/lead-follow-up-automation" className="hover:text-white">
+            LeadRescue
           </Link>
+          <Link to="/supportops" className="hover:text-white">SupportOps</Link>
+          <a href="https://socialops.nexusthecore.com" className="hover:text-white">SocialOps</a>
+          <Link to="/tools" className="hover:text-white">Free Tools</Link>
+          <Link to="/blog" className="hover:text-white">Blog</Link>
           <Link to="/pricing" className="hover:text-white">
             Pricing
           </Link>
@@ -370,12 +381,11 @@ export default function LandingPage() {
                       </p>
                     </div>
                   </div>
-                  <Link
-                    to={activeProduct.path}
-                    className="inline-flex items-center gap-1 rounded-lg bg-cyan-400 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-950 hover:bg-cyan-300"
-                  >
-                    Explore solution <ArrowUpRight size={12} />
-                  </Link>
+                  {activeProduct.path.startsWith("https://") ? (
+                    <a href={activeProduct.path} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-cyan-400 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-950 hover:bg-cyan-300">Explore solution <ArrowUpRight size={12} /></a>
+                  ) : (
+                    <Link to={activeProduct.path} className="inline-flex items-center gap-1 rounded-lg bg-cyan-400 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-950 hover:bg-cyan-300">Explore solution <ArrowUpRight size={12} /></Link>
+                  )}
                 </div>
 
                 <p className="mt-3.5 text-xs leading-6 text-slate-300">
@@ -564,13 +574,13 @@ export default function LandingPage() {
             <div className="absolute -right-20 -top-32 h-72 w-72 rounded-full bg-cyan-300/10 blur-3xl" />
             <div className="relative mx-auto max-w-2xl">
               <span className="inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[.2em] text-cyan-200">
-                <Zap size={13} /> SocialOps · Sales Assistant AI · SupportOps
+                <Zap size={13} /> LeadRescue · SupportOps · SocialOps
               </span>
               <h2 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">
                 Turn attention into revenue and calm operations.
               </h2>
               <p className="mt-5 text-sm leading-7 text-slate-300">
-                Start with SocialOps, Sales Assistant AI, or SupportOps today and build a smoother workflow across your business.
+                Recover missed leads, coordinate customer support and keep social marketing consistent with practical AI products from Nexus Core.
               </p>
               <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link

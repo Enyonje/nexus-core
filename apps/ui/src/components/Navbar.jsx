@@ -29,16 +29,13 @@ export default function Navbar({ onToggleTheme, isDark, theme }) {
     <nav style={styles.wrapper} aria-label="Main">
       <Link to="/" style={styles.brand}>Nexus Core</Link>
       <div style={styles.actions}>
-        <NavLink to="/agents" style={styles.link}>Agents</NavLink>
+        <NavLink to="/solutions/lead-follow-up-automation" style={styles.link}>LeadRescue</NavLink>
+        <NavLink to="/supportops" style={styles.link}>SupportOps</NavLink>
+        <a href="https://socialops.nexusthecore.com" style={styles.link}>SocialOps</a>
+        <NavLink to="/tools" style={styles.link}>Free Tools</NavLink>
+        <NavLink to="/blog" style={styles.link}>Blog</NavLink>
         <NavLink to="/pricing" style={styles.link}>Pricing</NavLink>
-        <NavLink to="/docs" style={styles.link}>Docs</NavLink>
-        {loading ? null : isAuthenticated ? (
-          <>
-            <Link to="/dashboard" style={styles.button}>Dashboard</Link>
-            <Link to="/billing" style={styles.button}>Billing</Link>
-            <button type="button" style={styles.button} onClick={() => logout({ redirectTo: "/" })}>Log out</button>
-          </>
-        ) : (
+        {!loading && !isAuthenticated && (
           <>
             <Link to="/login" style={styles.button}>Sign in</Link>
             <Link to="/register" style={styles.primary}>Get started</Link>

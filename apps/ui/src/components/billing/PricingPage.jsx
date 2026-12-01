@@ -37,7 +37,6 @@ export default function PricingPage({ product: slug = "nexus-core", useProductAu
     params.get("interval") === "annual" ? "annual" : "monthly"
   );
   const [plans, setPlans] = useState(null);
-  const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
   const canceled = params.get("checkout") === "canceled";
@@ -49,7 +48,6 @@ export default function PricingPage({ product: slug = "nexus-core", useProductAu
       .catch(() => {
         if (!alive) return;
         setPlans(normalizeFallback(slug));
-        setOffline(true);
       });
     return () => {
       alive = false;
@@ -154,11 +152,6 @@ export default function PricingPage({ product: slug = "nexus-core", useProductAu
         {canceled && (
           <p className="mx-auto mt-8 max-w-xl rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-center text-sm text-amber-200">
             Checkout was canceled. You have not been charged.
-          </p>
-        )}
-        {offline && (
-          <p className="mx-auto mt-8 max-w-xl rounded-xl border border-white/10 bg-slate-900 p-3 text-center text-xs text-slate-400">
-            Showing standard published rates. Proceed to billing to activate your plan.
           </p>
         )}
         {error && (
