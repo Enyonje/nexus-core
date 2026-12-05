@@ -29,20 +29,33 @@ const ACTIVE = ["running", "pending", "paused"];
 const TONE = {
   completed: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
   failed: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-  awaiting_approval: "bg-violet-500/10 text-violet-300 border-violet-500/30",
+  awaiting_approval: "bg-violet-500/15 text-violet-200 border-violet-500/35",
   running: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
+  paused: "bg-amber-500/10 text-amber-300 border-amber-500/25",
+  blocked: "bg-rose-500/10 text-rose-300 border-rose-500/25",
+  cancelled: "bg-slate-700/40 text-slate-300 border-slate-600/40",
 };
 
 const BAR = {
-  completed: "bg-emerald-500/70",
-  failed: "bg-rose-500/70",
-  awaiting_approval: "bg-violet-400/70",
-  running: "bg-cyan-400/70 animate-pulse",
+  completed: "bg-emerald-500/75",
+  failed: "bg-rose-500/80",
+  awaiting_approval: "bg-violet-400/80",
+  running: "bg-cyan-400/80 animate-pulse",
 };
 
 const ms = (a, b) => (a && b ? Math.max(0, new Date(b) - new Date(a)) : null);
 const fmtMs = (v) => (v == null ? "—" : v < 1000 ? `${v} ms` : `${(v / 1000).toFixed(1)} s`);
 const sum = (arr, key) => arr.reduce((t, s) => t + (Number(s[key]) || 0), 0);
+
+function summarizeOutput(output) {
+  if (output == null) return "";
+  if (typeof output === "string") return output;
+  try {
+    return JSON.stringify(output, null, 2);
+  } catch {
+    return String(output);
+  }
+}
 
 function ExecutionDetailContent() {
   const { id } = useParams();
@@ -59,7 +72,9 @@ function ExecutionDetailContent() {
   const [loading, setLoading] = useState(true);
   const [connectionStatus, setConnectionStatus] = useState("disconnected");
   const [mode, setMode] = useState(() => localStorage.getItem("mode") || "fast");
-  const [showMetrics, setShowMetrics] = useState(() => localStorage.getItem("showMetrics") !== "false");
+  const [showMetrics, setShowMetrics] = useState(
+    () => localStorage.getItem("showMetrics") !== "false"
+  );
   const [filterStatus, setFilterStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("timeline");
@@ -69,6 +84,16 @@ function ExecutionDetailContent() {
 
   const addToastRef = useRef(addToast);
   addToastRef.current = addToast;
+
+  const syncExecution = useCallback(async () => {
+    try {
+      const res = await apiFetch(`/executions/${id}`);
+      setExecution(res);
+      setSteps(Array.isArray(res?.steps) ? res.steps : []);
+    } catch {
+      /* Keep current stream state if background refresh fails */
+    }
+  }, [id]);
 
   /* ---------- Data + resilient SSE (backoff, ticket auth, no duplicate toasts) ---------- */
   useEffect(() => {
@@ -83,7 +108,9 @@ function ExecutionDetailContent() {
         const sid = String(data.stepId || data.step || "");
         if (!sid) return prev;
 
-        const i = prev.findIndex((s) => String(s.id) === sid || String(s.stepId) === sid);
+        const i = prev.findIndex(
+          (s) => String(s.id) === sid || String(s.stepId) === sid
+        );
         const now = new Date().toISOString();
         const old = i >= 0 ? prev[i] : {};
         const next = {
@@ -100,7 +127,9 @@ function ExecutionDetailContent() {
           cost_usd: data.costUsd ?? old.cost_usd,
           retries: data.retries ?? old.retries,
           started_at: old.started_at || data.startedAt || now,
-          finished_at: ["completed", "failed"].includes(status) ? data.finishedAt || now : old.finished_at || null,
+          finished_at: ["completed", "failed"].includes(status)
+            ? data.finishedAt || now
+            : old.finished_at || null,
         };
         if (i < 0) return [...prev, next];
         const copy = [...prev];
@@ -117,7 +146,9 @@ function ExecutionDetailContent() {
 
       const base = `${baseUrl}/api/executions/${id}/stream`;
       try {
-        const { ticket } = await apiFetch(`/executions/${id}/stream-ticket`, { method: "POST" });
+        const { ticket } = await apiFetch(`/executions/${id}/stream-ticket`, {
+          method: "POST",
+        });
         if (ticket) return `${base}?ticket=${encodeURIComponent(ticket)}`;
       } catch {
         /* Fall back to token query string if ticket route is unsupported */
@@ -150,7 +181,10 @@ function ExecutionDetailContent() {
             const status = EXEC_EVENTS[data.event];
             setExecution((p) => (p ? { ...p, status } : p));
             if (["completed", "failed", "blocked", "cancelled"].includes(status)) {
-              addToastRef.current(`Execution ${status}`, status === "completed" ? "success" : "error");
+              addToastRef.current(
+                `Execution ${status}`,
+                status === "completed" ? "success" : "error"
+              );
               src?.close();
               setConnectionStatus("disconnected");
             }
@@ -175,7 +209,10 @@ function ExecutionDetailContent() {
         const res = await apiFetch(`/executions/${id}`);
         setExecution(res);
         setSteps(Array.isArray(res?.steps) ? res.steps : []);
-        if (res?.status && (ACTIVE.includes(res.status) || res.status === "awaiting_approval")) {
+        if (
+          res?.status &&
+          (ACTIVE.includes(res.status) || res.status === "awaiting_approval")
+        ) {
           connect();
         }
       } catch (err) {
@@ -194,7 +231,7 @@ function ExecutionDetailContent() {
     };
   }, [id, initializing]);
 
-  /* ---------- Agent control actions ---------- */
+  /* ---------- FlowOps & agent control actions ---------- */
   const act = useCallback(
     async (key, path, body, okMsg) => {
       setBusy(key);
@@ -204,16 +241,18 @@ function ExecutionDetailContent() {
           body: body ? JSON.stringify(body) : undefined,
         });
         addToast(okMsg, "success");
+        await syncExecution();
       } catch (err) {
         addToast(`Action failed: ${err.message || key}`, "error");
       } finally {
         setBusy(null);
       }
     },
-    [id, addToast]
+    [id, addToast, syncExecution]
   );
 
-  const handleRun = () => act("run", "/run", { mode }, `Dispatched in ${mode} mode`);
+  const handleRun = () =>
+    act("run", "/run", { mode }, `Dispatched in ${mode} mode`);
   const handlePause = () => act("pause", "/pause", null, "Pause requested");
   const handleResume = () => act("resume", "/resume", null, "Resumed");
   const handleCancel = () =>
@@ -229,7 +268,12 @@ function ExecutionDetailContent() {
     );
 
   const retryFrom = (stepId) =>
-    act(`retry:${stepId}`, `/steps/${stepId}/retry`, null, "Retrying from this step");
+    act(
+      `retry:${stepId}`,
+      `/steps/${stepId}/retry`,
+      null,
+      "Retrying from this step"
+    );
 
   const copyTraceId = useCallback(async () => {
     try {
@@ -267,7 +311,12 @@ function ExecutionDetailContent() {
   }, [id, execution, steps]);
 
   const handlePurge = useCallback(async () => {
-    if (!window.confirm("Permanently purge this execution trace? This cannot be undone.")) return;
+    if (
+      !window.confirm(
+        "Permanently purge this execution trace? This cannot be undone."
+      )
+    )
+      return;
     try {
       await safeApiFetch(`/executions/${id}`, { method: "DELETE" }, addToast);
       navigate("/executions");
@@ -279,21 +328,28 @@ function ExecutionDetailContent() {
   /* ---------- Derived ---------- */
   const filteredSteps = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return steps.filter(
-      (s) =>
-        (filterStatus === "all" || s.status === filterStatus) &&
-        (!q ||
-          JSON.stringify([s.step_type, s.tool, s.error, s.output, s.reasoning])
-            .toLowerCase()
-            .includes(q))
-    );
+    return steps.filter((s) => {
+      const matchesFilter =
+        filterStatus === "all" ||
+        (filterStatus === "attention"
+          ? ["awaiting_approval", "failed"].includes(s.status)
+          : s.status === filterStatus);
+      const matchesQuery =
+        !q ||
+        JSON.stringify([s.step_type, s.name, s.tool, s.error, s.output, s.reasoning])
+          .toLowerCase()
+          .includes(q);
+      return matchesFilter && matchesQuery;
+    });
   }, [steps, filterStatus, search]);
 
   const stats = useMemo(() => {
     const times = steps
       .map((s) => s.started_at && new Date(s.started_at).getTime())
       .filter(Boolean);
-    const ends = steps.map((s) => (s.finished_at ? new Date(s.finished_at).getTime() : Date.now()));
+    const ends = steps.map((s) =>
+      s.finished_at ? new Date(s.finished_at).getTime() : Date.now()
+    );
     const t0 = times.length ? Math.min(...times) : 0;
     const span = times.length ? Math.max(...ends) - t0 : 0;
     return {
@@ -305,7 +361,10 @@ function ExecutionDetailContent() {
     };
   }, [steps]);
 
-  const pendingApprovals = steps.filter((s) => s.status === "awaiting_approval");
+  const pendingApprovals = steps.filter(
+    (s) => s.status === "awaiting_approval"
+  );
+  const failedStepsCount = steps.filter((s) => s.status === "failed").length;
   const status = execution?.status;
   const isLive = ACTIVE.includes(status) || pendingApprovals.length > 0;
 
@@ -327,7 +386,9 @@ function ExecutionDetailContent() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-slate-800 pb-6 mb-6 gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-white">Execution trace</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-white">
+              FlowOps execution trace
+            </h1>
             <span className="text-xs font-mono bg-slate-800 text-slate-400 px-2.5 py-1 rounded-md border border-slate-700">
               {id}
             </span>
@@ -341,7 +402,8 @@ function ExecutionDetailContent() {
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Live steps, agent reasoning, approvals and cost for this run.
+            Safe Autonomy step-by-step audit, human approval gates, reasoning,
+            and run cost.
           </p>
         </div>
 
@@ -386,27 +448,82 @@ function ExecutionDetailContent() {
           </button>
           <button
             onClick={handlePurge}
-            className={`${btn} bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 border-rose-800/40`}
+            className={`${btn} bg-rose-950/30 hover:bg-rose-900/50 text-rose-300 border-rose-900/50 ml-1`}
           >
             Purge
           </button>
         </div>
       </div>
 
-      {/* Approval banner: human-in-the-loop */}
+      {/* Inline Approval Queue: 1-click sign-off before outbound execution */}
       {pendingApprovals.length > 0 && (
         <div
-          className="mb-6 rounded-xl border border-violet-500/30 bg-violet-500/5 p-4"
+          className="mb-6 rounded-xl border border-violet-500/35 bg-violet-500/[0.06] p-4 space-y-3"
           role="alert"
         >
-          <p className="text-sm font-semibold text-violet-200">
-            {pendingApprovals.length} step{pendingApprovals.length > 1 ? "s" : ""} waiting for your
-            approval
-          </p>
-          <p className="text-xs text-slate-400 mt-1">
-            The agent paused before a sensitive action. Review it in the timeline, then approve or
-            reject.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-violet-200">
+                {pendingApprovals.length} approval gate
+                {pendingApprovals.length > 1 ? "s" : ""} holding execution
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Nothing is sent or committed until you approve or reject each
+                step below.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("timeline");
+                setFilterStatus("awaiting_approval");
+              }}
+              className="text-xs font-medium text-violet-300 hover:text-violet-200 underline"
+            >
+              Focus approval steps
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {pendingApprovals.map((step) => (
+              <div
+                key={step.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-violet-500/20 bg-slate-950/70 px-3.5 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-white truncate">
+                    {step.step_type || step.name || "Approval step"}
+                    {step.tool ? (
+                      <span className="ml-2 font-mono text-[11px] text-violet-300">
+                        ({step.tool})
+                      </span>
+                    ) : null}
+                  </p>
+                  {step.reasoning && (
+                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                      {step.reasoning}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    disabled={!!busy}
+                    onClick={() => decide(step.id, "approve")}
+                    className={`${btn} !py-1 bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/30`}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    disabled={!!busy}
+                    onClick={() => decide(step.id, "reject")}
+                    className={`${btn} !py-1 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border-rose-800/40`}
+                  >
+                    Reject
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -421,14 +538,22 @@ function ExecutionDetailContent() {
                 ? "text-emerald-400"
                 : status === "failed"
                   ? "text-rose-400"
-                  : "text-amber-400"
+                  : status === "awaiting_approval"
+                    ? "text-violet-300"
+                    : "text-amber-400"
             }
           />
           <MetricCard label="Mode" value={mode} color="text-cyan-400" />
-          <MetricCard label="Steps" value={steps.length} color="text-indigo-400" />
+          <MetricCard
+            label="Steps"
+            value={steps.length}
+            color="text-indigo-400"
+          />
           <MetricCard
             label="Duration"
-            value={fmtMs(execution.duration_ms ?? (steps.length ? stats.span : 0))}
+            value={fmtMs(
+              execution.duration_ms ?? (steps.length ? stats.span : 0)
+            )}
             color="text-purple-400"
           />
           <MetricCard
@@ -462,17 +587,20 @@ function ExecutionDetailContent() {
             </select>
           </label>
           <label className="flex items-center gap-2 text-xs text-slate-400">
-            Status
+            Filter
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               className="bg-slate-800 text-xs border border-slate-700 text-slate-200 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-cyan-500"
             >
-              <option value="all">All</option>
-              <option value="running">Running</option>
+              <option value="all">All steps</option>
+              <option value="attention">
+                Needs attention ({pendingApprovals.length + failedStepsCount})
+              </option>
               <option value="awaiting_approval">Needs approval</option>
-              <option value="completed">Completed</option>
               <option value="failed">Failed</option>
+              <option value="running">Running</option>
+              <option value="completed">Completed</option>
             </select>
           </label>
           <input
@@ -526,8 +654,13 @@ function ExecutionDetailContent() {
               stats.t0 && step.started_at
                 ? ((new Date(step.started_at) - stats.t0) / stats.span) * 100
                 : 0;
-            const width = Math.max(2, ((dur ?? stats.span * 0.02) / stats.span) * 100);
+            const width = Math.max(
+              2,
+              ((dur ?? stats.span * 0.02) / stats.span) * 100
+            );
             const open = !!expanded[step.id];
+            const rawOutput = summarizeOutput(step.output);
+
             return (
               <div
                 key={step.id || idx}
@@ -541,13 +674,15 @@ function ExecutionDetailContent() {
                   }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono font-bold text-slate-500">{idx + 1}</span>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-xs font-mono font-bold text-slate-500">
+                      #{idx + 1}
+                    </span>
                     <span className="text-sm font-semibold text-white">
                       {step.step_type || step.name || "Task"}
                     </span>
                     {step.tool && (
-                      <span className="text-[11px] font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
+                      <span className="text-[11px] font-mono text-slate-300 bg-slate-800 px-2 py-0.5 rounded border border-slate-700/70">
                         {step.tool}
                       </span>
                     )}
@@ -557,9 +692,14 @@ function ExecutionDetailContent() {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500">
+                  <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400">
                     <span>{fmtMs(dur)}</span>
-                    {step.tokens ? <span>{step.tokens.toLocaleString()} tok</span> : null}
+                    {step.tokens ? (
+                      <span>{step.tokens.toLocaleString()} tok</span>
+                    ) : null}
+                    {step.cost_usd ? (
+                      <span>${Number(step.cost_usd).toFixed(4)}</span>
+                    ) : null}
                     <span
                       className={`px-2 py-0.5 rounded border font-bold ${TONE[step.status] || TONE.running
                         }`}
@@ -570,9 +710,13 @@ function ExecutionDetailContent() {
                 </div>
 
                 {/* Waterfall bar */}
-                <div className="relative h-1.5 bg-slate-800/80 rounded mb-3" aria-hidden>
+                <div
+                  className="relative h-1.5 bg-slate-800/80 rounded mb-3"
+                  aria-hidden
+                >
                   <div
-                    className={`absolute h-full rounded ${BAR[step.status] || BAR.running}`}
+                    className={`absolute h-full rounded ${BAR[step.status] || BAR.running
+                      }`}
                     style={{
                       left: `${Math.min(left, 98)}%`,
                       width: `${Math.min(width, 100 - Math.min(left, 98))}%`,
@@ -581,8 +725,10 @@ function ExecutionDetailContent() {
                 </div>
 
                 {step.reasoning && (
-                  <p className="text-xs text-slate-400 mb-2">
-                    <span className="text-slate-500">Why: </span>
+                  <p className="text-xs text-slate-300 mb-2">
+                    <span className="text-slate-500 font-medium">
+                      Agent rationale:{" "}
+                    </span>
                     {step.reasoning}
                   </p>
                 )}
@@ -591,24 +737,23 @@ function ExecutionDetailContent() {
                     {step.error}
                   </p>
                 )}
-                {step.output && (
+                {step.output != null && (
                   <div
                     className={`mt-2 bg-slate-950/60 p-3 rounded-lg border border-slate-800/80 font-mono text-xs text-slate-300 overflow-x-auto ${open ? "" : "max-h-24 overflow-y-hidden"
                       }`}
                   >
-                    <pre className="whitespace-pre-wrap">
-                      {typeof step.output === "object"
-                        ? JSON.stringify(step.output, null, 2)
-                        : String(step.output)}
-                    </pre>
+                    <pre className="whitespace-pre-wrap">{rawOutput}</pre>
                   </div>
                 )}
 
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {step.output && (
+                <div className="flex flex-wrap items-center gap-3 mt-3">
+                  {step.output != null && (
                     <button
-                      onClick={() => setExpanded((p) => ({ ...p, [step.id]: !open }))}
-                      className="text-[11px] text-slate-400 hover:text-white"
+                      type="button"
+                      onClick={() =>
+                        setExpanded((p) => ({ ...p, [step.id]: !open }))
+                      }
+                      className="text-[11px] font-medium text-slate-400 hover:text-white"
                     >
                       {open ? "Collapse output" : "Expand output"}
                     </button>
@@ -645,12 +790,24 @@ function ExecutionDetailContent() {
             );
           })}
           {filteredSteps.length === 0 && (
-            <div className="text-center py-12 border border-dashed border-slate-800 rounded-xl">
-              <p className="text-xs text-slate-500">
+            <div className="text-center py-12 border border-dashed border-slate-800 rounded-xl space-y-2">
+              <p className="text-xs text-slate-400">
                 {steps.length
                   ? "No steps match these filters."
                   : "No steps recorded yet. Run the execution to see live telemetry."}
               </p>
+              {steps.length > 0 && filterStatus !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterStatus("all");
+                    setSearch("");
+                  }}
+                  className="text-xs font-medium text-cyan-400 hover:text-cyan-300"
+                >
+                  Reset filters
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -661,23 +818,29 @@ function ExecutionDetailContent() {
           <table className="w-full text-xs font-mono">
             <thead className="text-slate-500 text-left">
               <tr>
-                {["Started", "Step", "Tool", "Status", "Duration", "Cost"].map((h) => (
-                  <th key={h} className="px-4 py-3 font-medium">
-                    {h}
-                  </th>
-                ))}
+                {["Started", "Step", "Tool", "Status", "Duration", "Cost"].map(
+                  (h) => (
+                    <th key={h} className="px-4 py-3 font-medium">
+                      {h}
+                    </th>
+                  )
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80 text-slate-300">
               {steps.map((s, i) => (
                 <tr key={s.id || i}>
                   <td className="px-4 py-2.5">
-                    {s.started_at ? new Date(s.started_at).toLocaleTimeString() : "—"}
+                    {s.started_at
+                      ? new Date(s.started_at).toLocaleTimeString()
+                      : "—"}
                   </td>
-                  <td className="px-4 py-2.5">{s.step_type}</td>
+                  <td className="px-4 py-2.5">{s.step_type || s.name || "—"}</td>
                   <td className="px-4 py-2.5">{s.tool || "—"}</td>
                   <td className="px-4 py-2.5">{s.status}</td>
-                  <td className="px-4 py-2.5">{fmtMs(ms(s.started_at, s.finished_at))}</td>
+                  <td className="px-4 py-2.5">
+                    {fmtMs(ms(s.started_at, s.finished_at))}
+                  </td>
                   <td className="px-4 py-2.5">
                     {s.cost_usd ? `$${Number(s.cost_usd).toFixed(4)}` : "—"}
                   </td>
