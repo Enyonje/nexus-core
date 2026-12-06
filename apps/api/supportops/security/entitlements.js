@@ -1,7 +1,64 @@
 import { prisma } from "../lib/deps.js";
 import { requireAuth } from "../../src/security/authMiddleware.js";
 
-const ACTIVE_SUBSCRIPTION_STATES = new Set(["active", "trialing"]);
+const BILLING_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
+const DEFAULT_TRIAL_DAYS = 14;
+
+/**
+ * Older SupportOps signups created appAccess without creating the matching
+ * subscription. Provision the advertised 14-day Growth trial only when no
+ * subscription row exists; never reactivate canceled/expired subscriptions.
+ */
+async function ensureSupportOpsSubscription(orgId, appId) {
+  let subscription = await prisma.subscription.findUnique({
+    where: { org_id_app_id: { org_id: orgId, app_id: appId } },
+    include: { plan: true },
+  });
+  if (subscription) return subscription;
+
+  const plan = await prisma.plan.findFirst({
+    where: { app_id: appId, key: "growth" },
+  }) || await prisma.plan.findFirst({
+    where: { app_id: appId, key: "starter" },
+  });
+  if (!plan) return null;
+
+  const trialEndsAt = new Date(Date.now() + DEFAULT_TRIAL_DAYS * 24 * 60 * 60 * 1000);
+  try {
+    return await prisma.subscription.create({
+      data: {
+        org_id: orgId,
+        app_id: appId,
+        plan_id: plan.id,
+        status: "trialing",
+        trial_ends_at: trialEndsAt,
+        limit_overrides: { ai_resolutions: 100 },
+      },
+      include: { plan: true },
+    });
+  } catch (error) {
+    // Another simultaneous first request may have created the row.
+    if (error?.code === "P2002") {
+      return prisma.subscription.findUnique({
+        where: { org_id_app_id: { org_id: orgId, app_id: appId } },
+        include: { plan: true },
+      });
+    }
+    throw error;
+  }
+}
+
+function subscriptionIsUsable(subscription, now = new Date()) {
+  if (!subscription) return false;
+  if (subscription.status === "active") return true;
+  if (subscription.status === "trialing") {
+    return !subscription.trial_ends_at || subscription.trial_ends_at > now;
+  }
+  if (subscription.status === "past_due" && subscription.current_period_end) {
+    return now.getTime() < subscription.current_period_end.getTime() + BILLING_GRACE_MS;
+  }
+  return false;
+}
 const ROLE_ALIASES = {
   owner: "admin",
   admin: "admin",
@@ -58,24 +115,22 @@ export function guard({ app: appSlug = "supportops", roles = [] } = {}) {
       return reply.code(403).send({ error: "SUPPORTOPS_WORKSPACE_ACCESS_DENIED" });
     }
 
-    const [appAccess, subscription] = await Promise.all([
-      prisma.appAccess.findUnique({
-        where: { org_id_user_id_app_id: { org_id: orgId, user_id: req.user.id, app_id: appRecord.id } },
-      }),
-      prisma.subscription.findUnique({
-        where: { org_id_app_id: { org_id: orgId, app_id: appRecord.id } },
-        include: { plan: true },
-      }),
-    ]);
+    const appAccess = await prisma.appAccess.findUnique({
+      where: { org_id_user_id_app_id: { org_id: orgId, user_id: req.user.id, app_id: appRecord.id } },
+    });
 
     if (!appAccess) {
       return reply.code(403).send({ error: "SUPPORTOPS_APP_ACCESS_REQUIRED" });
     }
-    if (!subscription || !ACTIVE_SUBSCRIPTION_STATES.has(subscription.status)) {
-      return reply.code(402).send({ error: "SUPPORTOPS_SUBSCRIPTION_INACTIVE" });
-    }
-    if (subscription.status === "trialing" && subscription.trial_ends_at && subscription.trial_ends_at <= new Date()) {
-      return reply.code(402).send({ error: "SUPPORTOPS_TRIAL_EXPIRED" });
+    // Repair legacy workspaces whose signup created app access but omitted the
+    // corresponding trial subscription. Existing canceled/expired rows are
+    // deliberately left untouched so billing restrictions remain effective.
+    const subscription = await ensureSupportOpsSubscription(orgId, appRecord.id);
+    if (!subscriptionIsUsable(subscription)) {
+      const expiredTrial = subscription?.status === "trialing";
+      return reply.code(402).send({
+        error: expiredTrial ? "SUPPORTOPS_TRIAL_EXPIRED" : "SUPPORTOPS_SUBSCRIPTION_INACTIVE",
+      });
     }
 
     const role = ROLE_ALIASES[String(appAccess.app_role || membership.org_role || "member").toLowerCase()] || "agent";

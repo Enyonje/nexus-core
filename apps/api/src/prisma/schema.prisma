@@ -182,6 +182,8 @@ model Organization {
   businessProfile  BusinessProfile?
   businessActivity BusinessActivity[]
   integrations IntegrationCredential[]
+  externalIntegrations ExternalIntegration[]
+  integrationOAuthStates IntegrationOAuthState[]
   incidents    Incident[]
 
   @@index([owner_id])
@@ -1084,6 +1086,40 @@ model IntegrationCredential {
   @@index([org_id, created_at])
   @@index([org_id, revoked_at])
   @@map("integration_credentials")
+}
+
+
+model ExternalIntegration {
+  id             String   @id @default(uuid())
+  org_id         String
+  provider       String
+  account_id     String?
+  account_name   String?
+  access_token_enc String
+  refresh_token_enc String?
+  token_expires_at DateTime? @db.Timestamptz(6)
+  scopes         String[] @default([])
+  status         String   @default("connected")
+  metadata       Json     @default("{}")
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime @updatedAt
+  organization   Organization @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  @@unique([org_id, provider])
+  @@index([org_id, status])
+  @@map("external_integrations")
+}
+
+model IntegrationOAuthState {
+  id         String   @id @default(uuid())
+  org_id     String
+  user_id    String
+  provider   String
+  state_hash String   @unique
+  expires_at DateTime @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  organization Organization @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  @@index([expires_at])
+  @@map("integration_oauth_states")
 }
 
 model BusinessActivity {

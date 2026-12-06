@@ -4,6 +4,7 @@ import { executeGoalLogic } from "./logic.js";
 import { withRetry } from "./retry.js";
 import { publishEvent, publishAudit } from "../events/publish.js";
 import { runSentinel, summarizeBlockedSteps, preflightStep } from "../agents/sentinel.js";
+import { requireFlowOpsProductAccess } from "../security/flowopsProductAccess.js";
 
 /* =========================================================
    Plugin Registry (tools). A step's `tool` or `name` selects a plugin.
@@ -182,6 +183,10 @@ export async function runExecution(executionId, payloadOverride = null, ctx = {}
   );
   if (!rows.length) throw new Error(`Execution ${executionId} not found`);
   const execution = rows[0];
+
+  // Final server-side entitlement check also covers scheduled/background executions.
+  const selectedAgent = execution.goal_payload?.settings?.agent || "flowops";
+  await requireFlowOpsProductAccess({ orgId: execution.org_id, userId: execution.user_id, agent: selectedAgent });
 
   if (execution.goal_type === "sensitive" && execution.role !== "admin") {
     throw new Error("Forbidden: Insufficient authorization for sensitive workflows.");

@@ -350,7 +350,7 @@ export async function registerUser({
             if (registrationIntent === "supportops") {
                 const supportOps = await tx.app.findFirst({
                     where: { slug: "supportops", active: true },
-                    select: { id: true, roles: true },
+                    select: { id: true, roles: true, plans: { where: { key: "growth" }, take: 1 } },
                 });
                 if (!supportOps) {
                     throw {
@@ -368,6 +368,27 @@ export async function registerUser({
                         user_id: user.id,
                         app_id: supportOps.id,
                         app_role: "admin",
+                    },
+                });
+                // SupportOps signup must provision its trial subscription in
+                // the same transaction as app access, otherwise every product
+                // API call is rejected by the subscription entitlement guard.
+                const trialPlan = supportOps.plans[0];
+                if (!trialPlan) {
+                    throw {
+                        status: 503,
+                        code: "SUPPORTOPS_PLANS_NOT_CONFIGURED",
+                        message: "SupportOps plans are not configured. Please try again later.",
+                    };
+                }
+                await tx.subscription.create({
+                    data: {
+                        org_id: org.id,
+                        app_id: supportOps.id,
+                        plan_id: trialPlan.id,
+                        status: "trialing",
+                        trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+                        limit_overrides: { ai_resolutions: 100 },
                     },
                 });
             }

@@ -2,6 +2,7 @@ import { requireAuth } from "../security/authMiddleware.js";
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 import { draftPlan } from "../execution/logic.js";
+import { requireFlowOpsProductAccess } from "../security/flowopsProductAccess.js";
 
 /* ======================================================
    Goal Type Schemas
@@ -78,6 +79,7 @@ export async function goalsRoutes(app) {
       const userId = req.identity?.sub;
       const orgId = req.identity?.org_id;
       const { goalType, payload } = req.body;
+      const settings = req.body?.settings && typeof req.body.settings === "object" ? req.body.settings : {};
       if (!userId || !orgId) {
         return reply.code(400).send({ error: "Missing userId or orgId in token" });
       }
@@ -108,13 +110,21 @@ export async function goalsRoutes(app) {
         return reply.code(400).send({ error: "Description is required for analysis goals" });
       }
 
+      const agent = String(settings.agent || "flowops");
+      try {
+        await requireFlowOpsProductAccess({ orgId, userId, agent });
+      } catch (accessError) {
+        return reply.code(accessError.status || 403).send({ error: accessError.code || "PRODUCT_ACCESS_REQUIRED", message: accessError.message, ...(accessError.extra || {}) });
+      }
+      const storedPayload = { ...payload, settings: { ...settings, agent } };
+
       const result = await app.pg.query(
         `INSERT INTO goals (
          id, org_id, user_id, goal_type, title, description, goal_payload, created_at
        )
        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, NOW())
        RETURNING id, goal_type, title, description, goal_payload, created_at`,
-        [uuidv4(), orgId, userId, goalType, title, description, JSON.stringify(payload)]
+        [uuidv4(), orgId, userId, goalType, title, description, JSON.stringify(storedPayload)]
       );
 
       try {

@@ -43,7 +43,7 @@ const SECRETS = {
     whatsapp: ["accessToken", "appSecret"],
     voice: ["authToken"],
     sms: ["apiKey"],
-    email: ["postmarkToken"], // outbound replies via Postmark
+    email: ["accessToken", "refreshToken", "postmarkToken"], // provider OAuth or legacy Postmark
     web: [],
     social: ["pageAccessToken", "appSecret"],
 };
@@ -57,7 +57,7 @@ const requireEncryptionKey = () => {
         throw error;
     }
 };
-const encrypt = (obj) => {
+export const encrypt = (obj) => {
     requireEncryptionKey();
     const iv = crypto.randomBytes(12);
     const c = crypto.createCipheriv("aes-256-gcm", KEY, iv);
@@ -75,8 +75,53 @@ export const decrypt = (s) => {
 };
 const rand = (n) => crypto.randomBytes(n).toString("hex");
 
-const urlFor = (row) =>
-    `${process.env.PUBLIC_API_URL || "https://nexus-core-a0px.onrender.com"}/api/v1/supportops/tickets/channels/webhook/${row.key}/${row.webhook_token}`;
+const OAUTH_FRONTEND = process.env.SUPPORTOPS_FRONTEND_URL || process.env.FRONTEND_URL || "https://nexus-core-chi.vercel.app";
+const OAUTH_CALLBACK = process.env.CHANNELS_OAUTH_CALLBACK_URL || `${process.env.PUBLIC_API_URL || "https://nexus-core-a0px.onrender.com"}/api/v1/supportops/tickets/channels/oauth/callback`;
+const oauthSecret = () => {
+    const secret = process.env.CHANNELS_OAUTH_STATE_SECRET || process.env.JWT_SECRET || (KEY.length === 32 ? KEY.toString("base64") : "");
+    if (!secret) throw new Error("Configure CHANNELS_OAUTH_STATE_SECRET or CHANNELS_ENC_KEY before enabling channel authorization.");
+    return secret;
+};
+const signState = (payload) => {
+    const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+    const sig = crypto.createHmac("sha256", oauthSecret()).update(body).digest("base64url");
+    return `${body}.${sig}`;
+};
+const readState = (value) => {
+    const [body, sig] = String(value || "").split(".");
+    if (!body || !sig) throw new Error("Invalid authorization state.");
+    const expected = crypto.createHmac("sha256", oauthSecret()).update(body).digest();
+    const actual = Buffer.from(sig, "base64url");
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) throw new Error("Invalid authorization state signature.");
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (!payload.exp || payload.exp < Date.now()) throw new Error("Authorization session expired. Please try again.");
+    return payload;
+};
+const providerConfig = (provider) => {
+    if (provider === "meta") return { id: process.env.META_APP_ID, secret: process.env.META_APP_SECRET };
+    if (provider === "google") return { id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET };
+    if (provider === "microsoft") return { id: process.env.MICROSOFT_CLIENT_ID, secret: process.env.MICROSOFT_CLIENT_SECRET };
+    return {};
+};
+const postForm = async (url, values) => {
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(values), signal: AbortSignal.timeout(15000) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error_description || data.error?.message || data.error || `Provider authorization failed (${response.status}).`);
+    return data;
+};
+const graphGet = async (path, token) => {
+    const response = await fetch(`https://graph.facebook.com/v22.0/${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error?.message || `Meta account lookup failed (${response.status}).`);
+    return data;
+};
+
+
+const urlFor = (row) => {
+    const base = process.env.PUBLIC_API_URL || "https://nexus-core-a0px.onrender.com";
+    if (["whatsapp", "social"].includes(row.key)) return `${base}/api/v1/supportops/tickets/channels/webhook/meta`;
+    return `${base}/api/v1/supportops/tickets/channels/webhook/${row.key}/${row.webhook_token}`;
+};
 
 const view = (row, isAdmin) => {
     let savedSecretFields = [];
@@ -98,7 +143,7 @@ const view = (row, isAdmin) => {
         savedSecretFields,
         lastEventAt: row.last_event_at,
         publicConfig: row.public_config,
-        ...(isAdmin ? { webhookUrl: urlFor(row), verifyToken: row.verify_token } : {}),
+        ...(isAdmin ? { webhookUrl: urlFor(row), verifyToken: ["whatsapp", "social"].includes(row.key) ? (process.env.META_VERIFY_TOKEN || "") : row.verify_token } : {}),
     };
 };
 
@@ -145,6 +190,149 @@ export default async function channelsRoutes(app) {
     const where = (req) => ({ org_id_key: { org_id: req.access.org.id, key: req.params.key } });
 
     /* ---------- admin API ---------- */
+    /* ---------- customer-friendly provider authorization ---------- */
+    app.get("/oauth/:provider/start", { preHandler: admin }, async (req, reply) => {
+        try {
+            const { provider } = req.params;
+            const key = String(req.query?.key || "");
+            const supported = { meta: ["whatsapp", "social"], google: ["email"], microsoft: ["email"] };
+            if (!supported[provider]?.includes(key)) return reply.code(400).send({ error: "UNSUPPORTED_CHANNEL_PROVIDER" });
+            const cfg = providerConfig(provider);
+            if (!cfg.id || !cfg.secret || (provider === "meta" && !process.env.META_VERIFY_TOKEN)) return reply.code(503).send({ error: "PROVIDER_NOT_CONFIGURED", message: `${provider} authorization is not fully configured by Nexus Core yet. Contact your workspace administrator.` });
+            if (!req.access.features?.includes(`channel_${key}`) && !req.access.features?.includes("all_channels")) {
+                if (req.access.features) return reply.code(403).send({ error: "PLAN_UPGRADE_REQUIRED", feature: `channel_${key}` });
+            }
+            const state = signState({ orgId: req.access.org.id, key, provider, exp: Date.now() + 10 * 60 * 1000, nonce: rand(12) });
+            let url;
+            if (provider === "meta") {
+                const scopes = key === "whatsapp"
+                    ? "business_management,whatsapp_business_management,whatsapp_business_messaging"
+                    : "pages_show_list,pages_manage_metadata,pages_messaging,instagram_basic,instagram_manage_messages";
+                url = new URL("https://www.facebook.com/v22.0/dialog/oauth");
+                url.search = new URLSearchParams({ client_id: cfg.id, redirect_uri: OAUTH_CALLBACK, state, response_type: "code", scope: scopes }).toString();
+            } else if (provider === "google") {
+                url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+                url.search = new URLSearchParams({ client_id: cfg.id, redirect_uri: OAUTH_CALLBACK, response_type: "code", access_type: "offline", prompt: "consent", include_granted_scopes: "true", scope: "openid email profile https://www.googleapis.com/auth/gmail.send", state }).toString();
+            } else {
+                url = new URL("https://login.microsoftonline.com/common/oauth2/v2.0/authorize");
+                url.search = new URLSearchParams({ client_id: cfg.id, redirect_uri: OAUTH_CALLBACK, response_type: "code", response_mode: "query", scope: "openid profile email offline_access User.Read Mail.Send", state }).toString();
+            }
+            return { url: url.toString() };
+        } catch (err) {
+            req.log.error({ err }, "Unable to start channel authorization");
+            return reply.code(500).send({ error: "CHANNEL_OAUTH_START_FAILED", message: err.message });
+        }
+    });
+
+    // Provider redirects here without a user session; signed, short-lived state binds it to the workspace.
+    app.get("/oauth/callback", async (req, reply) => {
+        let target = new URL("/supportops/channels", OAUTH_FRONTEND);
+        try {
+            if (req.query?.error) throw new Error(req.query.error_description || req.query.error);
+            const state = readState(req.query?.state);
+            const cfg = providerConfig(state.provider);
+            if (!req.query?.code || !cfg.id || !cfg.secret) throw new Error("Missing authorization code or provider configuration.");
+            let secrets = {};
+            let publicConfig = {};
+            if (state.provider === "meta") {
+                let token = await postForm("https://graph.facebook.com/v22.0/oauth/access_token", { client_id: cfg.id, client_secret: cfg.secret, redirect_uri: OAUTH_CALLBACK, code: req.query.code });
+                if (token.access_token) {
+                    const longToken = await fetch(`https://graph.facebook.com/v22.0/oauth/access_token?${new URLSearchParams({ grant_type: "fb_exchange_token", client_id: cfg.id, client_secret: cfg.secret, fb_exchange_token: token.access_token })}`).then(r => r.json()).catch(() => ({}));
+                    token = { ...token, ...longToken, access_token: longToken.access_token || token.access_token };
+                }
+                secrets = { accessToken: token.access_token, appSecret: cfg.secret, tokenExpiresAt: token.expires_in ? Date.now() + Number(token.expires_in) * 1000 : null };
+                if (state.key === "social") {
+                    const pages = await graphGet("me/accounts?fields=id,name,access_token,instagram_business_account", token.access_token);
+                    const page = pages.data?.[0];
+                    if (!page?.id || !page.access_token) throw new Error("No Facebook Page was found. Give the authorized account access to a Page, then reconnect.");
+                    secrets.pageAccessToken = page.access_token;
+                    publicConfig = { pageId: page.id, pageName: page.name || "Facebook Page", instagramBusinessAccountId: page.instagram_business_account?.id || "" };
+                    await fetch(`https://graph.facebook.com/v22.0/${page.id}/subscribed_apps?subscribed_fields=messages,messaging_postbacks`, { method: "POST", headers: { Authorization: `Bearer ${page.access_token}` } });
+                } else {
+                    const businesses = await graphGet("me/businesses?fields=id,name", token.access_token);
+                    let phone = null;
+                    for (const business of businesses.data || []) {
+                        const accounts = await graphGet(`${business.id}/owned_whatsapp_business_accounts?fields=id,name`, token.access_token);
+                        for (const account of accounts.data || []) {
+                            const numbers = await graphGet(`${account.id}/phone_numbers?fields=id,display_phone_number,verified_name`, token.access_token);
+                            if (numbers.data?.[0]) { phone = { ...numbers.data[0], businessAccountId: account.id, businessName: business.name }; break; }
+                        }
+                        if (phone) break;
+                    }
+                    if (!phone) throw new Error("No WhatsApp Business phone number was found for this Meta account. Complete WhatsApp Business setup and try again.");
+                    publicConfig = { phoneNumberId: phone.id, phoneNumber: phone.display_phone_number, businessAccountId: phone.businessAccountId, businessName: phone.businessName || "" };
+                    await fetch(`https://graph.facebook.com/v22.0/${phone.businessAccountId}/subscribed_apps`, { method: "POST", headers: { Authorization: `Bearer ${token.access_token}` } });
+                }
+            } else if (state.provider === "google") {
+                const token = await postForm("https://oauth2.googleapis.com/token", { client_id: cfg.id, client_secret: cfg.secret, redirect_uri: OAUTH_CALLBACK, grant_type: "authorization_code", code: req.query.code });
+                if (!token.refresh_token) throw new Error("Google did not issue a refresh token. Revoke the previous Nexus Core authorization and reconnect with consent.");
+                const profile = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", { headers: { Authorization: `Bearer ${token.access_token}` } }).then(r => r.json());
+                secrets = { provider: "google", accessToken: token.access_token, refreshToken: token.refresh_token || "", tokenExpiresAt: Date.now() + Number(token.expires_in || 3600) * 1000 };
+                publicConfig = { provider: "google", supportAddress: profile.email || "", accountName: profile.name || "" };
+            } else {
+                const token = await postForm("https://login.microsoftonline.com/common/oauth2/v2.0/token", { client_id: cfg.id, client_secret: cfg.secret, redirect_uri: OAUTH_CALLBACK, grant_type: "authorization_code", code: req.query.code, scope: "openid profile email offline_access User.Read Mail.Send" });
+                if (!token.refresh_token) throw new Error("Microsoft did not issue a refresh token. Reconnect and approve offline access.");
+                const profile = await fetch("https://graph.microsoft.com/v1.0/me?$select=displayName,mail,userPrincipalName", { headers: { Authorization: `Bearer ${token.access_token}` } }).then(r => r.json());
+                secrets = { provider: "microsoft", accessToken: token.access_token, refreshToken: token.refresh_token || "", tokenExpiresAt: Date.now() + Number(token.expires_in || 3600) * 1000 };
+                publicConfig = { provider: "microsoft", supportAddress: profile.mail || profile.userPrincipalName || "", accountName: profile.displayName || "" };
+            }
+            if (KEY.length !== 32) throw new Error("CHANNELS_ENC_KEY is not configured on the API.");
+            const existing = await prisma.channel.findUnique({ where: { org_id_key: { org_id: state.orgId, key: state.key } } });
+            const row = await prisma.channel.upsert({
+                where: { org_id_key: { org_id: state.orgId, key: state.key } },
+                update: { config_enc: encrypt({ ...(existing?.config_enc ? decrypt(existing.config_enc) : {}), ...secrets }), public_config: { ...(existing?.public_config || {}), ...publicConfig }, status: "connected" },
+                create: { org_id: state.orgId, key: state.key, config_enc: encrypt(secrets), public_config: publicConfig, webhook_token: rand(24), verify_token: rand(16), status: "connected" },
+            });
+            target.searchParams.set("channel", state.key);
+            target.searchParams.set("connected", "1");
+            target.searchParams.set("account", String(row.public_config?.supportAddress || row.public_config?.pageName || row.public_config?.phoneNumber || ""));
+        } catch (err) {
+            target.searchParams.set("connected", "0");
+            target.searchParams.set("error", String(err.message || "Authorization failed").slice(0, 240));
+        }
+        return reply.redirect(target.toString());
+    });
+
+    // Workspace-friendly setup for web chat and centrally provisioned SMS/voice.
+    app.post("/:key/connect", { preHandler: admin }, async (req, reply) => {
+        try {
+            const { key } = req.params;
+            if (!['web', 'sms', 'voice'].includes(key)) return reply.code(400).send({ error: 'USE_PROVIDER_AUTHORIZATION' });
+            if (KEY.length !== 32) return reply.code(503).send({ error: 'CHANNEL_ENCRYPTION_NOT_CONFIGURED' });
+            if (req.access.features && !req.access.features.includes(`channel_${key}`) && !req.access.features.includes('all_channels')) return reply.code(403).send({ error: 'PLAN_UPGRADE_REQUIRED', feature: `channel_${key}` });
+            const existing = await prisma.channel.findUnique({ where: where(req) });
+            const pub = { ...(existing?.public_config || {}) };
+            const secrets = existing?.config_enc ? decrypt(existing.config_enc) : {};
+            if (key === 'web') {
+                let domain = String(req.body?.domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0].replace(/:\d+$/, '');
+                if (!/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))+$/.test(domain)) return reply.code(400).send({ error: 'INVALID_DOMAIN', message: 'Enter a valid website domain.' });
+                pub.allowedDomain = domain;
+            } else if (key === 'sms') {
+                if (!process.env.AT_API_KEY || !process.env.AT_USERNAME || !process.env.AT_SENDER_ID) return reply.code(503).send({ error: 'SMS_PROVIDER_NOT_CONFIGURED', message: 'Nexus Core has not configured its Africa’s Talking provider account yet.' });
+                const smsCheck = await fetch(`https://api.africastalking.com/version1/user?username=${encodeURIComponent(process.env.AT_USERNAME)}`, { headers: { apiKey: process.env.AT_API_KEY, Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+                const smsData = await smsCheck.json().catch(() => ({}));
+                if (!smsCheck.ok || (smsData?.UserData?.status && smsData.UserData.status !== "success")) return reply.code(502).send({ error: "SMS_PROVIDER_AUTH_FAILED", message: "Nexus Core could not verify its Africa’s Talking account." });
+                secrets.apiKey = process.env.AT_API_KEY; pub.username = process.env.AT_USERNAME; pub.shortcode = process.env.AT_SENDER_ID; pub.providerManaged = true;
+            } else {
+                if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN) return reply.code(503).send({ error: 'VOICE_PROVIDER_NOT_CONFIGURED', message: 'Nexus Core has not configured its Twilio voice account yet.' });
+                const phone = String(req.body?.phoneNumber || '').trim();
+                if (!/^\+[1-9]\d{7,14}$/.test(phone)) return reply.code(400).send({ error: 'INVALID_PHONE_NUMBER', message: 'Enter the Twilio phone number in international format, e.g. +254700000000.' });
+                secrets.authToken = process.env.TWILIO_AUTH_TOKEN; pub.accountSid = process.env.TWILIO_ACCOUNT_SID; pub.phoneNumber = phone; pub.providerManaged = true;
+                const webhookToken = existing?.webhook_token || rand(24);
+                const list = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(phone)}`, { headers: { Authorization: 'Basic ' + Buffer.from(`${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64') } }).then(r => r.json());
+                const number = list.incoming_phone_numbers?.[0];
+                if (!number?.sid) return reply.code(400).send({ error: 'TWILIO_NUMBER_NOT_FOUND', message: 'That phone number is not available in the Nexus Core Twilio account.' });
+                pub.phoneNumberSid = number.sid;
+                const configured = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/IncomingPhoneNumbers/${number.sid}.json`, { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(`${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ VoiceUrl: `${process.env.PUBLIC_API_URL || 'https://nexus-core-a0px.onrender.com'}/api/v1/supportops/tickets/channels/webhook/voice/${webhookToken}`, VoiceMethod: 'POST' }) });
+                if (!configured.ok) throw new Error('Twilio could not configure this phone number webhook.');
+                pub._webhookToken = webhookToken;
+            }
+            const webhookToken = pub._webhookToken || existing?.webhook_token || rand(24); delete pub._webhookToken;
+            const row = await prisma.channel.upsert({ where: where(req), update: { config_enc: encrypt(secrets), public_config: pub, status: key === 'web' ? 'connected' : 'connected' }, create: { org_id: req.access.org.id, key, config_enc: encrypt(secrets), public_config: pub, webhook_token: webhookToken, verify_token: rand(16), status: 'connected' } });
+            return view(row, true);
+        } catch (err) { req.log.error({ err }, 'Channel quick connect failed'); return reply.code(500).send({ error: 'CHANNEL_CONNECT_FAILED', message: err.message }); }
+    });
+
     app.get("/", { preHandler: read }, async (req, reply) => {
         try {
             const rows = await prisma.channel.findMany({ where: { org_id: req.access.org.id } });
@@ -356,6 +544,44 @@ export default async function channelsRoutes(app) {
                 ? "Provider verification timed out. Try again."
                 : "Could not verify the provider connection. Check the credentials and try again.");
         }
+    });
+
+    /* ---------- shared Meta webhook: one callback serves all tenant assets ---------- */
+    app.get("/webhook/meta", async (req, reply) => {
+        const q = req.query ?? {};
+        if (q["hub.mode"] === "subscribe" && process.env.META_VERIFY_TOKEN && q["hub.verify_token"] === process.env.META_VERIFY_TOKEN) {
+            return reply.code(200).type("text/plain").send(q["hub.challenge"]);
+        }
+        return reply.code(403).send({ error: "INVALID_META_WEBHOOK_VERIFICATION" });
+    });
+
+    app.post("/webhook/meta", async (req, reply) => {
+        if (!verifyMetaSignature(req.rawBody, req.headers["x-hub-signature-256"], process.env.META_APP_SECRET)) {
+            return reply.code(401).send({ error: "UNAUTHORIZED_SIGNATURE" });
+        }
+        const rows = await prisma.channel.findMany({ where: { key: { in: ["whatsapp", "social"] }, status: "connected" } });
+        const entries = req.body?.entry || [];
+        for (const entry of entries) {
+            const phoneIds = (entry.changes || []).map(change => String(change.value?.metadata?.phone_number_id || "")).filter(Boolean);
+            const pageId = String(entry.id || "");
+            const row = rows.find(candidate => candidate.key === "whatsapp"
+                ? phoneIds.includes(String(candidate.public_config?.phoneNumberId || ""))
+                : [candidate.public_config?.pageId, candidate.public_config?.instagramBusinessAccountId].some(id => String(id || "") === pageId));
+            if (!row) continue;
+            const payload = { object: req.body?.object, entry: [entry] };
+            for (const [index, message] of normalize(row.key, payload).entries()) {
+                const externalId = message.externalId ? String(message.externalId) : "fallback:" + crypto.createHash("sha256").update(JSON.stringify({ payload, message, index })).digest("hex");
+                if (!(await firstTime(row.id, externalId))) continue;
+                try {
+                    await createTicketFromInbound({ orgId: row.org_id, channel: row.key, ...message, externalId });
+                } catch (err) {
+                    await prisma.inboundEvent.deleteMany({ where: { channel_id: row.id, external_id: externalId } });
+                    throw err;
+                }
+            }
+            await prisma.channel.update({ where: { id: row.id }, data: { last_event_at: new Date() } });
+        }
+        return reply.code(200).send({ status: "success" });
     });
 
     /* ---------- public inbound webhooks ---------- */

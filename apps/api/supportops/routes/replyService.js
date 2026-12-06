@@ -1,6 +1,6 @@
 // apps/api/supportops/routes/replyService.js
 import { prisma } from "../lib/deps.js";
-import { decrypt } from "./channelsRoutes.js";
+import { decrypt, encrypt } from "./channelsRoutes.js";
 import { addMessage } from "./chatRoutes.js";
 import { staff, push } from "./realtime.js";
 import { buildRequest, interpret, needsWindow, windowOpen, OutboundError } from "./outbound.js";
@@ -24,6 +24,43 @@ async function findTicket(orgId, number) {
     });
     if (!ticket) throw new OutboundError("NOT_FOUND", "Ticket not found", 404);
     return ticket;
+}
+
+async function deliverOAuthEmail(row, recipient, body, subject) {
+    const secrets = decrypt(row.config_enc);
+    const config = row.public_config || {};
+    let accessToken = secrets.accessToken;
+    if (!accessToken || !secrets.refreshToken || !secrets.provider) throw new OutboundError("EMAIL_NOT_AUTHORIZED", "Reconnect the email channel to authorize sending.", 503);
+    if (!secrets.tokenExpiresAt || Number(secrets.tokenExpiresAt) < Date.now() + 60000) {
+        const google = secrets.provider === "google";
+        const endpoint = google ? "https://oauth2.googleapis.com/token" : "https://login.microsoftonline.com/common/oauth2/v2.0/token";
+        const values = { client_id: google ? process.env.GOOGLE_CLIENT_ID : process.env.MICROSOFT_CLIENT_ID, client_secret: google ? process.env.GOOGLE_CLIENT_SECRET : process.env.MICROSOFT_CLIENT_SECRET, refresh_token: secrets.refreshToken, grant_type: "refresh_token" };
+        if (!google) values.scope = "openid profile email offline_access User.Read Mail.Send";
+        const refreshed = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(values), signal: AbortSignal.timeout(10000) }).then(r => r.json());
+        if (!refreshed.access_token) throw new OutboundError("EMAIL_REAUTH_REQUIRED", "Email authorization expired. Reconnect the mailbox and try again.", 409);
+        accessToken = refreshed.access_token;
+        secrets.accessToken = accessToken;
+        secrets.tokenExpiresAt = Date.now() + Number(refreshed.expires_in || 3600) * 1000;
+        if (refreshed.refresh_token) secrets.refreshToken = refreshed.refresh_token;
+        await prisma.channel.update({ where: { id: row.id }, data: { config_enc: encrypt(secrets) } });
+    }
+    const safeSubject = String(subject || "Support response").replace(/[\r\n]+/g, " ");
+    let response;
+    if (secrets.provider === "google") {
+        const raw = [
+            `To: ${recipient}`,
+            `From: ${config.supportAddress || ""}`,
+            `Subject: ${safeSubject}`,
+            "MIME-Version: 1.0",
+            "Content-Type: text/plain; charset=UTF-8",
+            "",
+            body,
+        ].join("\r\n");
+        response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", { method: "POST", headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ raw: Buffer.from(raw).toString("base64url") }), signal: AbortSignal.timeout(10000) });
+    } else {
+        response = await fetch("https://graph.microsoft.com/v1.0/me/sendMail", { method: "POST", headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ message: { subject: safeSubject, body: { contentType: "Text", content: body }, toRecipients: [{ emailAddress: { address: recipient } }] }, saveToSentItems: true }), signal: AbortSignal.timeout(10000) });
+    }
+    if (!response.ok) throw new OutboundError("EMAIL_PROVIDER_REJECTED", `The connected email provider rejected the message (${response.status}).`, 502);
 }
 
 async function deliver(ticket, orgId, authorId, body, template) {
@@ -54,6 +91,12 @@ async function deliver(ticket, orgId, authorId, body, template) {
                 422
             );
         }
+    }
+
+    if (channel === "email" && row.public_config?.provider && ["google", "microsoft"].includes(row.public_config.provider)) {
+        try { await deliverOAuthEmail(row, to, body, `Re: ${ticket.subject || "Support response"}`); }
+        catch (err) { if (err instanceof OutboundError) throw err; throw new OutboundError("EMAIL_PROVIDER_UNREACHABLE", "Could not send through the connected mailbox. Please retry.", 502); }
+        return;
     }
 
     const { url, init } = buildRequest(channel, {

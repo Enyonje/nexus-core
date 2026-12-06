@@ -2,6 +2,7 @@
 import { v4 as uuidv4 } from "uuid";
 import { runExecution } from "../execution/runner.js";
 import { requireAuth } from "../security/authMiddleware.js";
+import { requireFlowOpsProductAccess } from "../security/flowopsProductAccess.js";
 import {
   initRuntime, publishEvent, subscribe, createRun, endRun, getRun, abortRun,
   setPaused, decide, makeCtx, issueTicket, consumeTicket,
@@ -154,8 +155,14 @@ export async function executionsRoutes(app) {
       const { goalId, schedule, recurring } = req.body || {};
       if (!goalId) return reply.code(400).send({ error: "goalId is required" });
 
-      const goal = (await app.pg.query(`SELECT id, goal_type FROM goals WHERE id = $1 AND user_id = $2`, [goalId, userId])).rows[0];
+      const goal = (await app.pg.query(`SELECT id, goal_type, goal_payload FROM goals WHERE id = $1 AND user_id = $2`, [goalId, userId])).rows[0];
       if (!goal) return reply.code(404).send({ error: "Goal not found" });
+      const agent = goal.goal_payload?.settings?.agent || "flowops";
+      try {
+        await requireFlowOpsProductAccess({ orgId: req.user?.org_id, userId, agent });
+      } catch (accessError) {
+        return reply.code(accessError.status || 403).send({ error: accessError.code || "PRODUCT_ACCESS_REQUIRED", message: accessError.message, ...(accessError.extra || {}) });
+      }
 
       const executionId = uuidv4();
       const { rows } = await app.pg.query(
@@ -179,7 +186,15 @@ export async function executionsRoutes(app) {
       const execId = userId && validId(req, reply);
       if (!execId) return;
 
-      if (!(await ownedExecution(app, execId, userId))) return reply.code(404).send({ error: "Execution not found or access denied" });
+      const owned = await ownedExecution(app, execId, userId);
+      if (!owned) return reply.code(404).send({ error: "Execution not found or access denied" });
+      const goalResult = await app.pg.query(`SELECT g.goal_payload FROM goals g JOIN executions e ON e.goal_id=g.id WHERE e.id=$1`, [execId]);
+      const agent = goalResult.rows[0]?.goal_payload?.settings?.agent || "flowops";
+      try {
+        await requireFlowOpsProductAccess({ orgId: owned.org_id, userId, agent });
+      } catch (accessError) {
+        return reply.code(accessError.status || 403).send({ error: accessError.code || "PRODUCT_ACCESS_REQUIRED", message: accessError.message, ...(accessError.extra || {}) });
+      }
 
       const { rows } = await app.pg.query(
         `UPDATE executions SET status='running', started_at=NOW(), duration_ms=NULL
