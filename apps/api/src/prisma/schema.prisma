@@ -1088,6 +1088,26 @@ model IntegrationCredential {
   @@map("integration_credentials")
 }
 
+model BusinessActivity {
+  id          String       @id @default(uuid())
+  org_id      String
+  user_id     String?
+  event_type  String
+  title       String
+  description String?
+  source      String
+  department  String?
+  metadata    Json         @default("{}")
+  created_at  DateTime     @default(now())
+
+  organization Organization @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [user_id], references: [id], onDelete: SetNull)
+
+  @@index([org_id, created_at])
+  @@index([org_id, department])
+  @@map("business_activities")
+}
+
 
 model ExternalIntegration {
   id             String   @id @default(uuid())
@@ -1120,24 +1140,4 @@ model IntegrationOAuthState {
   organization Organization @relation(fields: [org_id], references: [id], onDelete: Cascade)
   @@index([expires_at])
   @@map("integration_oauth_states")
-}
-
-model BusinessActivity {
-  id          String       @id @default(uuid())
-  org_id      String
-  user_id     String?
-  event_type  String
-  title       String
-  description String?
-  source      String
-  department  String?
-  metadata    Json         @default("{}")
-  created_at  DateTime     @default(now())
-
-  organization Organization @relation(fields: [org_id], references: [id], onDelete: Cascade)
-  user         User?        @relation(fields: [user_id], references: [id], onDelete: SetNull)
-
-  @@index([org_id, created_at])
-  @@index([org_id, department])
-  @@map("business_activities")
 }
