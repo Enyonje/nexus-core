@@ -27,6 +27,7 @@ import * as businessRoutesMod from "./routes/business.js";
 import * as insightsRoutesMod from "./routes/insights.js";
 import salesRoutesMod from "./routes/sales.js";
 import salesAgentsRoutes from "./routes/salesAgents.js";
+import publicChatRoutes from "./routes/publicChat.js";
 import { startSalesAutopilot } from "./agents/salesAutopilot.js";
 import * as integrationsRoutesMod from "./routes/integrations.js";
 import { nexusCoreBillingRoutes } from "./routes/nexusCoreBilling.js";
@@ -193,6 +194,10 @@ async function start() {
   // Sales Assistant remains an independent application and is not mounted here.
 
   fastify.register(resolvePlugin(webhooksRoutesMod, "webhooks"));
+
+  // Public website chatbot: provider keys remain server-side; Gemini and OpenAI fail over automatically.
+  fastify.register(publicChatRoutes, { prefix: "/api/chat/widget" });
+  fastify.register(publicChatRoutes, { prefix: "/api/v1/chat/widget" });
 
   /* ========================= SUPPORTOPS ROUTES ========================= */
   // Canonical, database-backed SupportOps API. Every staff-facing route uses

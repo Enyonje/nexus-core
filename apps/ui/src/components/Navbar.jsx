@@ -35,6 +35,7 @@ export default function Navbar({ onToggleTheme, isDark, theme }) {
         <NavLink to="/tools" style={styles.link}>Free Tools</NavLink>
         <NavLink to="/blog" style={styles.link}>Blog</NavLink>
         <NavLink to="/pricing" style={styles.link}>Pricing</NavLink>
+        <NavLink to="/contact" style={styles.link}>Contact</NavLink>
         {!loading && !isAuthenticated && (
           <>
             <Link to="/login" style={styles.button}>Sign in</Link>

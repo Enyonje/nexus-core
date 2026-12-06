@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import { AnimatePresence, motion } from "framer-motion";
 
 import Navbar from "./components/Navbar.jsx";
+import WebsiteChatbot from "./components/WebsiteChatbot.jsx";
 import SeoManager from "./components/SeoManager.jsx";
 import CareersPage from "./components/CareersPage.jsx";
 import ContactPage from "./components/ContactPage.jsx";
@@ -139,6 +140,7 @@ export default function App() {
       }}
     >
       <SeoManager />
+      <WebsiteChatbot />
       {showNavbar && <Navbar onToggleTheme={() => setIsDark((prev) => !prev)} isDark={isDark} theme={theme} />}
 
       <Toaster position="top-right" toastOptions={{ style: { background: "#0f172a", color: "#fff", border: "1px solid rgba(255,255,255,0.1)" } }} />

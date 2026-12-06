@@ -1,30 +1,75 @@
-import React from 'react';
+import React from "react";
+import { Mail, MessageCircle, Linkedin, Facebook, ArrowUpRight } from "lucide-react";
 
-const ContactPage = () => {
+const CONTACTS = [
+  {
+    label: "WhatsApp",
+    detail: "+254 720 377 373",
+    href: "https://wa.me/254720377373",
+    icon: MessageCircle,
+    primary: true,
+  },
+  {
+    label: "Company email",
+    detail: "admin@nexusthecore.com",
+    href: "mailto:admin@nexusthecore.com",
+    icon: Mail,
+  },
+  {
+    label: "LinkedIn",
+    detail: "Connect with Nexus Core",
+    href: "https://www.linkedin.com/company/145477463",
+    icon: Linkedin,
+  },
+  {
+    label: "Facebook",
+    detail: "Follow Nexus Core",
+    href: "https://www.facebook.com/profile.php?id=61596816902330",
+    icon: Facebook,
+  },
+];
+
+export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-[#020617] text-white p-8 lg:p-24">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
+    <main className="min-h-screen bg-[#020617] px-5 py-16 text-white sm:px-8 lg:px-16">
+      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div>
-          <h1 className="text-6xl font-black mb-8 tracking-tighter">CONTACT</h1>
-          <p className="text-gray-400 mb-8">Direct line to the Nexus development team in Nairobi.</p>
-          <div className="space-y-4 text-sm font-mono">
-            <p className="text-blue-500">EMAIL: admin@nexusthecore.com</p>
-            <p className="text-blue-500">PHONE: +254720377373</p>
-            <p className="text-blue-500">facebook: Nexus-Core</p>
-            <p className="text-blue-500">Linkedin : Nexus Core</p>
-            <p>LOC: Nairobi, Kenya // HQ-1</p>
-          </div>
+          <p className="mb-4 text-xs font-bold uppercase tracking-[.25em] text-cyan-400">Get in touch</p>
+          <h1 className="text-5xl font-black tracking-tight sm:text-6xl">Let’s talk.</h1>
+          <p className="mt-6 max-w-lg text-lg leading-8 text-slate-400">
+            Have a question, need a demo, or want to explore how Nexus Core can help your business?
+            Reach our team directly through any of the channels below.
+          </p>
+          <p className="mt-6 text-sm text-slate-500">Nairobi, Kenya · We look forward to hearing from you.</p>
         </div>
 
-        <form className="space-y-6">
-          <input type="text" placeholder="NAME" className="w-full bg-transparent border-b border-gray-800 py-4 focus:border-blue-500 outline-none" />
-          <input type="email" placeholder="EMAIL" className="w-full bg-transparent border-b border-gray-800 py-4 focus:border-blue-500 outline-none" />
-          <textarea placeholder="MESSAGE" rows="4" className="w-full bg-transparent border-b border-gray-800 py-4 focus:border-blue-500 outline-none"></textarea>
-          <button className="bg-white text-black font-black px-12 py-4 hover:bg-blue-600 hover:text-white transition-all uppercase tracking-widest">Transmit</button>
-        </form>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {CONTACTS.map(({ label, detail, href, icon: Icon, primary }) => (
+            <a
+              key={label}
+              href={href}
+              target={href.startsWith("http") ? "_blank" : undefined}
+              rel={href.startsWith("http") ? "noreferrer" : undefined}
+              className={`group flex min-h-36 flex-col justify-between rounded-2xl border p-5 transition hover:-translate-y-1 ${
+                primary
+                  ? "border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/15"
+                  : "border-white/10 bg-white/[0.03] hover:border-cyan-400/40 hover:bg-white/[0.06]"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className={`grid h-10 w-10 place-items-center rounded-xl ${primary ? "bg-emerald-500 text-white" : "bg-cyan-400/10 text-cyan-300"}`}>
+                  <Icon size={20} />
+                </span>
+                <ArrowUpRight size={18} className="text-slate-500 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-white" />
+              </div>
+              <div>
+                <h2 className="font-bold text-white">{label}</h2>
+                <p className="mt-1 break-words text-sm text-slate-400">{detail}</p>
+              </div>
+            </a>
+          ))}
+        </div>
       </div>
-    </div>
+    </main>
   );
-};
-
-export default ContactPage;
+}
