@@ -1,8 +1,10 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://nexus-core-a0px.onrender.com/api/:path*"
+      "source": "/(.*)",
+      "destination": "/index.html"
     },
     {
       "source": "/(.*)",
@@ -39,7 +41,12 @@
     },
     {
       "source": "/supportops/demo(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
     },
     {
       "source": "/supportops/(login|agent|admin|management|investor)(.*)",

@@ -176,11 +176,13 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
 
-            {/* Free public tools */}
+            {/* Free public tools + high-intent search aliases */}
             <Route path="/tools" element={<ToolsIndex />} />
             <Route path="/tools/webhook-validator" element={<WebhookValidator />} />
             <Route path="/tools/webhook-signature-validator" element={<WebhookValidator />} />
+            <Route path="/tools/mpesa-webhook-tester" element={<WebhookValidator />} />
             <Route path="/tools/sales-leak-calculator" element={<SalesLeakCalculator />} />
+            <Route path="/tools/whatsapp-sales-leak-calculator" element={<SalesLeakCalculator />} />
             <Route path="/tools/auditloganalyzer" element={<AuditLogAnalyzer />} />
 
             {/* Old URLs */}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -20,18 +20,18 @@ import {
   Check,
   X,
   Pencil,
+  HelpCircle,
 } from "lucide-react";
 
 const PRODUCTS = [
   {
     id: "leadrescue",
     name: "LeadRescue AI",
-    role: "Inbound lead recovery",
+    role: "Inbound WhatsApp & email lead recovery",
     badge: "INBOUND RECOVERY",
     description:
       "Surfaces unanswered WhatsApp and email enquiries and drafts timely follow-ups before warm leads go cold.",
-    path: "https://leadrescue.nexusthecore.com",
-    external: true,
+    path: "/solutions/lead-follow-up-automation",
     icon: Target,
     accent: "text-amber-300",
     bg: "bg-amber-400/10",
@@ -39,7 +39,7 @@ const PRODUCTS = [
     pill: "bg-amber-400/15 text-amber-200 border-amber-400/30",
     highlights: [
       "Catches missed WhatsApp & email enquiries fast",
-      "Drafts context-aware nudges for approval",
+      "Drafts context-aware nudges for human approval",
       "Recovers cold opportunities without spam",
     ],
     previewItems: [
@@ -56,7 +56,6 @@ const PRODUCTS = [
     description:
       "Researches prospects, scores deal readiness, drafts outbound outreach, and moves qualified leads to booking.",
     path: "/agents",
-    external: false,
     icon: Sparkles,
     accent: "text-cyan-300",
     bg: "bg-cyan-400/10",
@@ -79,9 +78,8 @@ const PRODUCTS = [
     role: "Ticket resolution & escalations",
     badge: "CUSTOMER SUPPORT",
     description:
-      "Triages support tickets, drafts policy-aligned replies, and routes urgent escalations with full SLA visibility.",
-    path: "/supportops",
-    external: false,
+      "Triages WhatsApp and email support tickets, drafts policy-aligned replies, and routes urgent escalations with SLA visibility.",
+    path: "/solutions/customer-support-ticketing",
     icon: Headset,
     accent: "text-emerald-300",
     bg: "bg-emerald-400/10",
@@ -105,8 +103,7 @@ const PRODUCTS = [
     badge: "SOCIAL & GROWTH",
     description:
       "Turns rough notes into scheduled social posts and drafts replies to comments and DMs across channels.",
-    path: "https://socialops.nexusthecore.com",
-    external: true,
+    path: "/solutions/social-media-workflow",
     icon: TrendingUp,
     accent: "text-violet-300",
     bg: "bg-violet-400/10",
@@ -159,6 +156,8 @@ const NICHE_WORKFLOWS = [
     summary:
       "Stop client campaign leads from going cold while keeping account managers in control of every reply.",
     icon: Share2,
+    ctaLabel: "Explore lead follow-up automation",
+    ctaPath: "/solutions/lead-follow-up-automation",
     steps: [
       {
         title: "1. Capture",
@@ -183,6 +182,8 @@ const NICHE_WORKFLOWS = [
     summary:
       "Respond faster to consultation and booking requests across clinics, advisory, real estate, and trades.",
     icon: Building2,
+    ctaLabel: "Explore AI workflow automation",
+    ctaPath: "/workflow-automation",
     steps: [
       {
         title: "1. Detect",
@@ -205,8 +206,10 @@ const NICHE_WORKFLOWS = [
     id: "ecommerce",
     name: "E-Commerce & Retail",
     summary:
-      "Turn chat questions, order issues, and payment checks into repeat orders without bloating support headcount.",
+      "Turn chat questions, order issues, and M-Pesa/Stripe payment checks into repeat orders without bloating support headcount.",
     icon: MessageSquareMore,
+    ctaLabel: "Explore customer support ticketing",
+    ctaPath: "/solutions/customer-support-ticketing",
     steps: [
       {
         title: "1. Triage",
@@ -227,20 +230,28 @@ const NICHE_WORKFLOWS = [
   },
 ];
 
-function ActionLink({ path, external, className, children }) {
-  if (external || path.startsWith("http")) {
-    return (
-      <a href={path} target="_blank" rel="noreferrer" className={className}>
-        {children}
-      </a>
-    );
-  }
-  return (
-    <Link to={path} className={className}>
-      {children}
-    </Link>
-  );
-}
+const HOME_FAQS = [
+  {
+    question: "Does Nexus Core auto-send WhatsApp or email messages without approval?",
+    answer:
+      "No. Nexus Core prepares follow-ups and support replies in a human-in-the-loop approval queue so nothing goes out to a customer until you review and approve it.",
+  },
+  {
+    question: "Does Nexus Core work with M-Pesa and Stripe webhooks?",
+    answer:
+      "Yes. You can test Daraja STK Push callbacks and Stripe payloads using our free M-Pesa & Stripe Webhook Tester and connect payment events directly to your lead recovery and support workflows.",
+  },
+  {
+    question: "What is the difference between LeadRescue AI, Sales Assistant AI, SupportOps, and SocialOps?",
+    answer:
+      "LeadRescue AI recovers unanswered inbound WhatsApp and email enquiries; Sales Assistant AI handles outbound prospect research and qualification; SupportOps triages customer support tickets; and SocialOps schedules social posts and drafts DM/comment replies.",
+  },
+  {
+    question: "Can I start for free without a credit card?",
+    answer:
+      "Yes. You can create a free Nexus Core workspace in under 3 minutes, test the Sales-Leak Calculator or Webhook Validator without signing up, and upgrade only when you scale.",
+  },
+];
 
 export default function LandingPage() {
   const location = useLocation();
@@ -266,58 +277,18 @@ export default function LandingPage() {
   const handleCurrencyToggle = (nextCurrency) => {
     if (nextCurrency === currency) return;
     setCurrency(nextCurrency);
-    if (nextCurrency === "USD") {
-      setAvgDealValue(120);
-    } else {
-      setAvgDealValue(15000);
-    }
+    setAvgDealValue(nextCurrency === "USD" ? 120 : 15000);
   };
 
-  // ~4.33 weeks per month
   const monthlyMissedLeads = Math.round(weeklyMissedLeads * 4.33);
   const lostDealsPerMonth = (monthlyMissedLeads * closeRatePct) / 100;
   const estimatedMonthlyLeak = Math.round(lostDealsPerMonth * avgDealValue);
   const estimatedRecovery30Pct = Math.round(estimatedMonthlyLeak * 0.3);
 
-  const formatMoney = (amount) => {
-    if (currency === "KES") {
-      return `KES ${amount.toLocaleString("en-KE")}`;
-    }
-    return `$${amount.toLocaleString("en-US")}`;
-  };
-
-  useEffect(() => {
-    const title = "Nexus Core — Safe AI Lead Recovery, Support & Workflows";
-    const description =
-      "Recover missed WhatsApp and email leads, resolve support tickets, and coordinate workflows with human approvals before any message goes out.";
-    const canonicalUrl = "https://nexusthecore.com/";
-
-    document.title = title;
-
-    const setMeta = (attr, key, content) => {
-      let tag = document.querySelector(`meta[${attr}="${key}"]`);
-      if (!tag) {
-        tag = document.createElement("meta");
-        tag.setAttribute(attr, key);
-        document.head.appendChild(tag);
-      }
-      tag.setAttribute("content", content);
-    };
-
-    setMeta("name", "description", description);
-    setMeta("property", "og:title", title);
-    setMeta("property", "og:description", description);
-    setMeta("property", "og:url", canonicalUrl);
-    setMeta("property", "og:type", "website");
-
-    let canonical = document.querySelector('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.setAttribute("rel", "canonical");
-      document.head.appendChild(canonical);
-    }
-    canonical.setAttribute("href", canonicalUrl);
-  }, []);
+  const formatMoney = (amount) =>
+    currency === "KES"
+      ? `KES ${amount.toLocaleString("en-KE")}`
+      : `$${amount.toLocaleString("en-US")}`;
 
   return (
     <div className="min-h-screen overflow-hidden bg-[#07111f] font-sans text-white selection:bg-cyan-400/30">
@@ -337,7 +308,7 @@ export default function LandingPage() {
           <span className="text-lg font-black tracking-tight">
             Nexus<span className="text-cyan-300">Core</span>
             <small className="mt-0.5 block text-[8px] font-bold uppercase tracking-[.22em] text-slate-500">
-              AI business ecosystem
+              nexusthecore.com
             </small>
           </span>
         </Link>
@@ -387,7 +358,7 @@ export default function LandingPage() {
       </header>
 
       <main className="relative z-10">
-        {/* HERO SECTION */}
+        {/* HERO SECTION — Sole <h1> on the homepage */}
         <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-14 md:px-8 md:pb-20 md:pt-20 lg:grid-cols-[1.05fr_.95fr]">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -399,20 +370,20 @@ export default function LandingPage() {
             </span>
 
             <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.05] tracking-[-.04em] sm:text-5xl md:text-6xl">
-              Recover lost leads &amp; clear support—
+              Recover lost WhatsApp &amp; email leads—
               <span className="bg-gradient-to-r from-cyan-300 via-blue-300 to-violet-300 bg-clip-text text-transparent">
                 without sending a word until you approve.
               </span>
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-7 text-slate-300">
-              Nexus Core runs four focused agents—
+              Nexus Core runs four focused AI agents—
               <strong className="text-white">LeadRescue AI</strong>,{" "}
               <strong className="text-white">Sales Assistant AI</strong>,{" "}
               <strong className="text-white">SupportOps</strong>, and{" "}
               <strong className="text-white">SocialOps</strong>—with human
               approvals, spend caps, and clear boundaries across WhatsApp,
-              email, and your workspace.
+              email, and M-Pesa/Stripe workflows.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -509,13 +480,12 @@ export default function LandingPage() {
                       </p>
                     </div>
                   </div>
-                  <ActionLink
-                    path={activeProduct.path}
-                    external={activeProduct.external}
+                  <Link
+                    to={activeProduct.path}
                     className="inline-flex items-center gap-1 rounded-lg bg-cyan-400 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-950 hover:bg-cyan-300"
                   >
-                    Open agent <ArrowUpRight size={12} />
-                  </ActionLink>
+                    Explore solution <ArrowUpRight size={12} />
+                  </Link>
                 </div>
 
                 <p className="mt-3.5 text-xs leading-6 text-slate-300">
@@ -673,10 +643,10 @@ export default function LandingPage() {
                   Start free workspace <ArrowRight size={14} />
                 </Link>
                 <Link
-                  to="/tools"
+                  to="/tools/whatsapp-sales-leak-calculator"
                   className="text-xs font-bold text-cyan-300 hover:text-cyan-200"
                 >
-                  Open full calculator &amp; webhook validator →
+                  Open full WhatsApp sales-leak calculator →
                 </Link>
               </div>
             </div>
@@ -758,13 +728,12 @@ export default function LandingPage() {
                     </div>
 
                     <div className="mt-6 border-t border-white/[0.08] pt-4">
-                      <ActionLink
-                        path={product.path}
-                        external={product.external}
+                      <Link
+                        to={product.path}
                         className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-cyan-300 hover:text-cyan-200"
                       >
                         Explore {product.name} <ArrowUpRight size={14} />
-                      </ActionLink>
+                      </Link>
                     </div>
                   </article>
                 );
@@ -922,12 +891,20 @@ export default function LandingPage() {
                     {activeNiche.summary}
                   </p>
                 </div>
-                <Link
-                  to="/register"
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-[11px] font-black uppercase tracking-wider text-slate-950 hover:bg-cyan-300"
-                >
-                  Try this workflow free <ArrowRight size={14} />
-                </Link>
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    to={activeNiche.ctaPath}
+                    className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-white hover:bg-white/[0.08]"
+                  >
+                    {activeNiche.ctaLabel} <ArrowUpRight size={14} />
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-[11px] font-black uppercase tracking-wider text-slate-950 hover:bg-cyan-300"
+                  >
+                    Try this workflow free <ArrowRight size={14} />
+                  </Link>
+                </div>
               </div>
 
               <div className="mt-6 grid gap-4 md:grid-cols-3">
@@ -946,6 +923,34 @@ export default function LandingPage() {
                 ))}
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* FAQ SECTION (Matches FAQPage JSON-LD in SeoManager for Rich SERP Snippets) */}
+        <section id="faq" className="mx-auto max-w-5xl px-5 pt-20 md:px-8">
+          <div className="mb-10 text-center">
+            <span className="inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[.24em] text-cyan-300">
+              <HelpCircle size={13} /> Frequently Asked Questions
+            </span>
+            <h2 className="mt-3 text-3xl font-black tracking-tight md:text-4xl">
+              Safe AI lead recovery, explained.
+            </h2>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {HOME_FAQS.map((item) => (
+              <article
+                key={item.question}
+                className="rounded-2xl border border-white/[0.08] bg-[#0b192a] p-6"
+              >
+                <h3 className="text-base font-black text-white">
+                  {item.question}
+                </h3>
+                <p className="mt-2.5 text-xs leading-6 text-slate-400">
+                  {item.answer}
+                </p>
+              </article>
+            ))}
           </div>
         </section>
 
@@ -973,10 +978,19 @@ export default function LandingPage() {
                 Free Ops Utilities
               </p>
               <p className="mt-1 text-xs text-slate-400">
-                Test M-Pesa &amp; Stripe webhooks or run the full leak calculator
-                on{" "}
-                <Link to="/tools" className="font-bold text-cyan-300 underline">
-                  /tools
+                Run our{" "}
+                <Link
+                  to="/tools/mpesa-webhook-tester"
+                  className="font-bold text-cyan-300 underline"
+                >
+                  M-Pesa &amp; Stripe Webhook Tester
+                </Link>{" "}
+                or{" "}
+                <Link
+                  to="/tools/whatsapp-sales-leak-calculator"
+                  className="font-bold text-cyan-300 underline"
+                >
+                  WhatsApp Sales-Leak Calculator
                 </Link>
                 .
               </p>
@@ -1024,8 +1038,8 @@ export default function LandingPage() {
       <footer className="relative z-10 border-t border-white/[0.07] px-5 py-8 md:px-8">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-[11px] text-slate-500 sm:flex-row">
           <span>
-            © {new Date().getFullYear()} Nexus Core. Safe AI Agents &amp;
-            Business Workflow Automation.
+            © {new Date().getFullYear()} Nexus Core (nexusthecore.com). Safe AI
+            Agents &amp; Business Workflow Automation.
           </span>
           <div className="flex flex-wrap gap-5">
             <Link to="/agents" className="hover:text-slate-300">
@@ -1034,8 +1048,14 @@ export default function LandingPage() {
             <Link to="/supportops" className="hover:text-slate-300">
               SupportOps
             </Link>
-            <Link to="/tools" className="hover:text-slate-300">
-              Free Tools
+            <Link to="/tools/mpesa-webhook-tester" className="hover:text-slate-300">
+              M-Pesa Webhook Tester
+            </Link>
+            <Link to="/tools/whatsapp-sales-leak-calculator" className="hover:text-slate-300">
+              Sales-Leak Calculator
+            </Link>
+            <Link to="/blog" className="hover:text-slate-300">
+              Blog
             </Link>
             <Link to="/pricing" className="hover:text-slate-300">
               Pricing
