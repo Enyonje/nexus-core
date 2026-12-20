@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
+import TrustStrip from "./site/TrustStrip.jsx";
+import TryTabs from "./try/TryTabs.jsx";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -266,6 +268,7 @@ export default function LandingPage() {
 
   // Interactive preview state for Approval Gate card
   const [approvalStatus, setApprovalStatus] = useState("pending");
+  const [tryKey, setTryKey] = useState("leadrescue");
 
   const activeProduct =
     PRODUCTS.find((p) => p.id === selectedProductId) || PRODUCTS[0];
@@ -300,62 +303,6 @@ export default function LandingPage() {
       </div>
 
       {/* Header */}
-      <header className="relative z-20 mx-auto flex max-w-7xl items-center justify-between border-b border-white/[0.07] px-5 py-5 md:px-8">
-        <Link to="/" className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-xl font-black text-slate-950 shadow-lg shadow-cyan-950/40">
-            N
-          </span>
-          <span className="text-lg font-black tracking-tight">
-            Nexus<span className="text-cyan-300">Core</span>
-            <small className="mt-0.5 block text-[8px] font-bold uppercase tracking-[.22em] text-slate-500">
-              nexusthecore.com
-            </small>
-          </span>
-        </Link>
-
-        <nav
-          aria-label="Primary Navigation"
-          className="hidden items-center gap-7 text-[11px] font-bold text-slate-400 lg:flex"
-        >
-          <a href="#calculator" className="hover:text-white">
-            Leak Calculator
-          </a>
-          <a href="#products" className="hover:text-white">
-            4 Agents
-          </a>
-          <a href="#governance" className="hover:text-white">
-            Safe Autonomy
-          </a>
-          <a href="#businesses" className="hover:text-white">
-            Who it&apos;s for
-          </a>
-          <Link to="/tools" className="hover:text-white">
-            Free Tools
-          </Link>
-          <Link to="/blog" className="hover:text-white">
-            Blog
-          </Link>
-          <Link to="/pricing" className="hover:text-white">
-            Pricing
-          </Link>
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <Link
-            to="/login"
-            state={{ from: location.pathname }}
-            className="hidden rounded-xl px-4 py-2.5 text-[10px] font-bold text-slate-300 hover:bg-white/5 sm:block"
-          >
-            Log in
-          </Link>
-          <Link
-            to="/register"
-            className="rounded-xl bg-cyan-400 px-4 py-3 text-[10px] font-black text-slate-950 hover:bg-cyan-300"
-          >
-            Start free <ArrowUpRight size={13} className="ml-1 inline" />
-          </Link>
-        </div>
-      </header>
 
       <main className="relative z-10">
         {/* HERO SECTION — Sole <h1> on the homepage */}
@@ -399,6 +346,12 @@ export default function LandingPage() {
               >
                 Calculate lost revenue
               </a>
+              <Link
+                to="/try"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-300/40 px-7 py-4 text-[11px] font-black uppercase tracking-wider text-cyan-200 hover:bg-cyan-300/10"
+              >
+                Try it live, no signup
+              </Link>
             </div>
 
             <p className="mt-3.5 text-[11px] font-semibold text-cyan-200/90">
@@ -515,6 +468,17 @@ export default function LandingPage() {
         </section>
 
         {/* EMBEDDED MINI SALES-LEAK CALCULATOR */}
+        <TrustStrip />
+
+        <section id="live-demo" className="px-5 py-20 md:px-8">
+          <div className="mx-auto max-w-5xl">
+            <p className="text-[9px] font-black uppercase tracking-[.24em] text-cyan-300">Try a live scenario · no signup</p>
+            <h2 className="mt-2.5 text-3xl font-black tracking-tight md:text-4xl">Approve your first reply in ten seconds.</h2>
+            <p className="mt-3 mb-8 max-w-2xl text-sm leading-7 text-slate-400">Pick an agent, open a sample message, and approve or edit what it drafted. This is exactly how every agent works in your workspace.</p>
+            <TryTabs activeKey={tryKey} onChange={setTryKey} />
+          </div>
+        </section>
+
         <section
           id="calculator"
           className="border-y border-white/[0.06] bg-[#0a1727]/90 px-5 py-16 md:px-8"
@@ -647,6 +611,9 @@ export default function LandingPage() {
                   className="text-xs font-bold text-cyan-300 hover:text-cyan-200"
                 >
                   Open full WhatsApp sales-leak calculator →
+                </Link>
+                <Link to="/try/leadrescue" className="text-xs font-bold text-emerald-300 hover:text-emerald-200">
+                  See how LeadRescue recovers this →
                 </Link>
               </div>
             </div>
@@ -1035,43 +1002,6 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-white/[0.07] px-5 py-8 md:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-[11px] text-slate-500 sm:flex-row">
-          <span>
-            © {new Date().getFullYear()} Nexus Core (nexusthecore.com). Safe AI
-            Agents &amp; Business Workflow Automation.
-          </span>
-          <div className="flex flex-wrap gap-5">
-            <Link to="/agents" className="hover:text-slate-300">
-              Agents
-            </Link>
-            <Link to="/supportops" className="hover:text-slate-300">
-              SupportOps
-            </Link>
-            <Link to="/tools/mpesa-webhook-tester" className="hover:text-slate-300">
-              M-Pesa Webhook Tester
-            </Link>
-            <Link to="/tools/whatsapp-sales-leak-calculator" className="hover:text-slate-300">
-              Sales-Leak Calculator
-            </Link>
-            <Link to="/blog" className="hover:text-slate-300">
-              Blog
-            </Link>
-            <Link to="/pricing" className="hover:text-slate-300">
-              Pricing
-            </Link>
-            <Link to="/contact" className="hover:text-slate-300">
-              Contact
-            </Link>
-            <Link to="/privacy-policy" className="hover:text-slate-300">
-              Privacy
-            </Link>
-            <Link to="/terms-of-service" className="hover:text-slate-300">
-              Terms
-            </Link>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -4,6 +4,11 @@ import { Toaster } from "react-hot-toast";
 import { AnimatePresence, motion } from "framer-motion";
 
 import Navbar from "./components/Navbar.jsx";
+import SiteFooter from "./components/site/SiteFooter.jsx";
+import AgentsShowcase from "./components/AgentsShowcase.jsx";
+import PlaybooksPage from "./components/PlaybooksPage.jsx";
+import EnterprisePage from "./components/EnterprisePage.jsx";
+import TryPage from "./components/try/TryPage.jsx";
 import WebsiteChatbot from "./components/WebsiteChatbot.jsx";
 import SeoManager from "./components/SeoManager.jsx";
 import CareersPage from "./components/CareersPage.jsx";
@@ -55,7 +60,7 @@ import { lightTheme, darkTheme } from "./theme";
 const WORKSPACE_PREFIXES = ["/dashboard", "/goals", "/executions", "/admin", "/billing", "/insights", "/integrations"];
 // Pages that draw their own full-screen chrome and must not get the marketing navbar on top
 // (it used to push the sign-in card ~500px down the page).
-const NO_NAVBAR = ["/", "/agents", "/login", "/register", "/forgot-password", "/reset-password"];
+const NO_NAVBAR = ["/login", "/register", "/forgot-password", "/reset-password", "/enterprise/agents"];
 const NO_NAVBAR_PREFIXES = ["/compliance", "/agents/", "/supportops"];
 
 /*function SupportOpsRedirect() {
@@ -119,6 +124,7 @@ export default function App() {
 
   const showNavbar = !NO_NAVBAR.includes(location.pathname) && !NO_NAVBAR_PREFIXES.some((p) => location.pathname.startsWith(p));
   const inWorkspace = WORKSPACE_PREFIXES.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
+  const showFooter = showNavbar && !inWorkspace;
   const inCompliance = location.pathname === "/compliance" || location.pathname.startsWith("/compliance/");
   const inSupportOps = location.pathname === "/supportops" || location.pathname.startsWith("/supportops/");
   const animationKey = inWorkspace
@@ -166,7 +172,12 @@ export default function App() {
             <Route path="/pricing" element={<PricingPage product="nexus-core" useProductAuth={useAuth} />} />
 
             {/* Agent platform: one manifest file per agent in src/agents/registry */}
-            <Route path="/agents" element={<AgentsDirectory />} />
+            <Route path="/agents" element={<AgentsShowcase />} />
+            <Route path="/try" element={<TryPage />} />
+            <Route path="/try/:agent" element={<TryPage />} />
+            <Route path="/playbooks" element={<PlaybooksPage />} />
+            <Route path="/enterprise" element={<EnterprisePage />} />
+            <Route path="/enterprise/agents" element={<AgentsDirectory />} />
             <Route path="/agents/:slug" element={<AgentDetail />} />
             <Route path="/agent/*" element={<AgentAlias />} />
 
@@ -231,6 +242,8 @@ export default function App() {
           </Routes>
         </motion.div>
       </AnimatePresence>
+
+      {showFooter && <SiteFooter />}
 
       <AnimatePresence>
         {selectedExecutionId ? (

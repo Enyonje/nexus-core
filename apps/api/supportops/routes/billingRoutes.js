@@ -145,12 +145,15 @@ export async function billingRoutes(app) {
   });
 
   // 2. POST /create-payment-intent (One-time payment)
-  app.post("/create-payment-intent", async (req, reply) => {
-    const { amount, currency = "usd" } = req.body || {};
+  app.post("/create-payment-intent", { preHandler: requireAuth }, async (req, reply) => {
+    const { amount = 1000, currency = "usd" } = req.body || {};
+    if (!Number.isInteger(amount) || amount < 50 || amount > 500000) {
+      return reply.code(400).send({ error: "INVALID_AMOUNT", message: "Amount must be a whole number between 50 and 500000." });
+    }
     try {
       const s = await stripe();
       const paymentIntent = await s.paymentIntents.create({
-        amount: amount || 1000,
+        amount,
         currency,
         automatic_payment_methods: { enabled: true },
       });
@@ -209,6 +212,10 @@ export async function billingRoutes(app) {
       // 1. Provision or locate User record
       const cleanEmail = email.trim().toLowerCase();
       let user = await prisma.user.findUnique({ where: { email: cleanEmail } });
+      // Unauthenticated and unverified email: never hand a session to an existing account.
+      if (user) {
+        return reply.code(409).send({ error: "ACCOUNT_EXISTS", message: "An account with this email already exists. Please sign in to continue." });
+      }
       if (!user) {
         user = await prisma.user.create({
           data: {

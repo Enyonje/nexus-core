@@ -9,22 +9,22 @@ const APP_URL = (process.env.APP_URL || "https://nexusthecore.com").replace(/\/$
 const CATALOG = [
   {
     key: "free", name: "Free", description: "Explore agents and run small workflows.", popular: false,
-    features: ["5 goals", "3 executions per day", "Community support"],
+    features: ["5 goals", "3 agent runs per day", "Community support"],
     prices: { monthly: { amount: 0 }, annual: { amount: 0 } },
   },
   {
     key: "starter", name: "Starter", description: "For individual builders and small workflows.", popular: false,
-    features: ["Up to 5 active agents", "10,000 execution credits / month", "Standard support", "Basic analytics"],
+    features: ["Up to 5 active agents", "10,000 agent runs / month", "Standard support", "Basic analytics"],
     prices: { monthly: { amount: 29 }, annual: { amount: 23 } },
   },
   {
     key: "pro", name: "Pro", description: "For teams running multi-agent workflows.", popular: true,
-    features: ["Unlimited active agents", "100,000 execution credits / month", "Live execution stream", "Advanced audit logs", "Priority support"],
+    features: ["Unlimited active agents", "100,000 agent runs / month", "Live execution stream", "Advanced audit logs", "Priority support"],
     prices: { monthly: { amount: 79 }, annual: { amount: 63 } },
   },
   {
     key: "enterprise", name: "Enterprise", description: "Custom infrastructure, SSO and an SLA.", popular: false,
-    features: ["Custom execution credits", "Dedicated database", "Custom agent integrations", "SLA & priority support", "Role-based access management"],
+    features: ["Custom agent-run volume", "Dedicated database", "Custom agent integrations", "SLA & priority support", "Role-based access management"],
     prices: { monthly: { amount: 249 }, annual: { amount: 199 } },
   },
 ];

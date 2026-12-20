@@ -40,6 +40,7 @@ export function defineAgent(def) {
     capabilities: [],
     metrics: { latency: "TBD", throughput: "TBD", accuracy: "TBD" },
     order: 100,
+    audience: "smb", // "enterprise" agents stay off the main /agents page and live under /enterprise
     ...def,
     isLive: def.status === "live" || def.status === "beta",
   });

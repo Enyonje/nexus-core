@@ -122,6 +122,7 @@ export default function PricingPage({ product: slug = "nexus-core", useProductAu
           <h1 className="mt-4 text-4xl font-black tracking-tight md:text-5xl">
             Plans that grow with your workload
           </h1>
+          <p className="mt-3 text-sm text-slate-400">An agent run is one task an agent performs, such as drafting a reply for you to approve.</p>
           <p className="mt-4 text-sm text-slate-400">
             Start free. Upgrade directly to billing when you need more. Cancel any time.
           </p>

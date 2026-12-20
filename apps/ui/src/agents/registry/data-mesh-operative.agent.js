@@ -8,6 +8,7 @@ export default defineAgent({
   icon: "Layers",
   accent: "slate",
   order: 12,
+    audience: "enterprise",
   summary: "ETL optimiser that cleans unstructured data streams and corrects schema drift automatically.",
   capabilities: ["Schema Drift Fix", "Anomaly Detection", "Automated Lineage"],
 });

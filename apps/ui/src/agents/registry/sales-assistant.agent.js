@@ -32,7 +32,7 @@ export default defineAgent({
     ],
 
     launch: {
-        href: "https://salesassistant.nexusthecore.com/",
-        label: "Launch Sales Assistant"
+        to: "/try/sales-assistant",
+        label: "Try Sales Assistant live"
     }
 });

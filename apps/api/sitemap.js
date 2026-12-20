@@ -18,6 +18,9 @@ async function buildSitemap() {
         { url: '/compliance', changefreq: 'daily', priority: 1.0 },
         { url: '/supportops', changefreq: 'daily', priority: 1.0 },
         { url: '/agents', changefreq: 'weekly', priority: 0.7 },
+        { url: '/try', changefreq: 'weekly', priority: 0.9 },
+        { url: '/playbooks', changefreq: 'monthly', priority: 0.8 },
+        { url: '/enterprise', changefreq: 'monthly', priority: 0.5 },
         { url: '/tools/auditloganalyzer', changefreq: 'weekly', priority: 0.7 },
         { url: '/tools', changefreq: 'weekly', priority: 0.7 },
     ];

@@ -18,7 +18,7 @@ export const PRODUCTS = [
         },
         features: [
             "Up to 5 active agents",
-            "10,000 execution credits/mo",
+            "10,000 agent runs / month",
             "Standard support",
             "Basic analytics",
         ],
@@ -42,7 +42,7 @@ export const PRODUCTS = [
         },
         features: [
             "Unlimited active agents",
-            "100,000 execution credits/mo",
+            "100,000 agent runs / month",
             "Priority webhooks & SSE stream",
             "Advanced audit logs",
             "24/7 dedicated support",
@@ -66,7 +66,7 @@ export const PRODUCTS = [
             },
         },
         features: [
-            "Custom execution credits",
+            "Custom agent-run volume",
             "Dedicated database connection",
             "Custom agent integrations",
             "SLA & priority support",

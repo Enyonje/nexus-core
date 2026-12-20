@@ -32,3 +32,12 @@ test("defineAgent rejects a bad status", async () => {
   const { defineAgent } = await import(pathToFileURL(path.resolve("src/agents/defineAgent.js")).href);
   assert.throws(() => defineAgent({ slug: "x", name: "X", category: "finance", status: "shipped", summary: "s" }), /status/);
 });
+
+test("the main /agents page has the four growth agents and enterprise builds stay separate", async () => {
+  const all = await Promise.all(files.map(load));
+  const smb = all.filter((a) => a.audience === "smb").map((a) => a.slug).sort();
+  assert.deepEqual(smb, ["leadrescue", "sales-assistant", "socialops", "support-ops"]);
+  for (const slug of ["cross-border-compliance", "data-mesh-operative", "sentra-threat-sentinel", "settlement-swarm"]) {
+    assert.equal(all.find((a) => a.slug === slug).audience, "enterprise", slug);
+  }
+});

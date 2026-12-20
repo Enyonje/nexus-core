@@ -3,10 +3,10 @@
 const p = (m, a) => ({ monthly: { amount: m }, annual: { amount: a } });
 export const FALLBACK_PLANS = {
   "nexus-core": [
-    { key: "free", name: "Free", description: "Explore agents and run small workflows.", prices: p(0, 0), features: ["5 goals", "3 executions per day", "Community support"] },
-    { key: "starter", name: "Starter", description: "For individual builders and small workflows.", prices: p(29, 23), features: ["Up to 5 active agents", "10,000 execution credits / month", "Standard support", "Basic analytics"] },
-    { key: "pro", name: "Pro", popular: true, description: "For teams running multi-agent workflows.", prices: p(79, 63), features: ["Unlimited active agents", "100,000 execution credits / month", "Live execution stream", "Advanced audit logs", "Priority support"] },
-    { key: "enterprise", name: "Enterprise", description: "Custom infrastructure, SSO and an SLA.", prices: p(249, 199), features: ["Custom execution credits", "Dedicated database", "Custom agent integrations", "SLA & priority support", "Role-based access management"] },
+    { key: "free", name: "Free", description: "Explore agents and run small workflows.", prices: p(0, 0), features: ["5 goals", "3 agent runs per day", "Community support"] },
+    { key: "starter", name: "Starter", description: "For individual builders and small workflows.", prices: p(29, 23), features: ["Up to 5 active agents", "10,000 agent runs / month", "Standard support", "Basic analytics"] },
+    { key: "pro", name: "Pro", popular: true, description: "For teams running multi-agent workflows.", prices: p(79, 63), features: ["Unlimited active agents", "100,000 agent runs / month", "Live execution stream", "Advanced audit logs", "Priority support"] },
+    { key: "enterprise", name: "Enterprise", description: "Custom infrastructure, SSO and an SLA.", prices: p(249, 199), features: ["Custom agent-run volume", "Dedicated database", "Custom agent integrations", "SLA & priority support", "Role-based access management"] },
   ],
   compliance: [
     { key: "free", name: "Sandbox", description: "Audit sample declarations.", prices: p(0, 0), features: ["5 declarations / month", "PDF assessment export"] },

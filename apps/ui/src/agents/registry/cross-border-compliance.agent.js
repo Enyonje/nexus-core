@@ -9,6 +9,7 @@ export default defineAgent({
   accent: "emerald",
   product: "compliance",
   order: 1,
+    audience: "enterprise",
   summary: "Customs document audit, duty and tax calculation, M-Pesa duty payment and ICMS export for clearing & forwarding agents.",
   description:
     "Upload a commercial invoice and packing list. The agent checks HS codes and declared values, flags discrepancies, calculates import duty, VAT, IDF and RDL, then lets you pay the assessment by M-Pesa and export the declaration. It runs in its own Compliance workspace with a separate sign-in.",

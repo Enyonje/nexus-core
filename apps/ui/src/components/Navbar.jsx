@@ -1,50 +1,31 @@
-// src/components/Navbar.jsx — Nexus Core top bar.
+// src/components/Navbar.jsx — the one header used across the whole marketing site.
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
-export default function Navbar({ onToggleTheme, isDark, theme }) {
-  // The old bar checked `user`, which was a guest object for signed-out visitors, so everyone
-  // saw "Dashboard" and "Logout". isAuthenticated is the real signal.
-  const { isAuthenticated, loading, logout } = useAuth();
+const link = "rounded-md px-3 py-2 text-sm text-slate-300 hover:text-white";
 
-  const styles = {
-    wrapper: {
-      display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap",
-      padding: "0.75rem 1.5rem",
-      backgroundColor: theme?.colors?.surface || "#0f172a",
-      borderBottom: `1px solid ${theme?.colors?.divider || "#1e293b"}`,
-    },
-    brand: { fontWeight: 700, fontSize: "1.25rem", color: theme?.colors?.primary || "#38bdf8", textDecoration: "none" },
-    actions: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" },
-    link: { padding: "0.45rem 0.85rem", borderRadius: 6, color: theme?.colors?.text?.secondary || "#cbd5e1", textDecoration: "none", fontSize: "0.9rem" },
-    button: {
-      padding: "0.45rem 0.95rem", borderRadius: 6, border: `1px solid ${theme?.colors?.divider || "#334155"}`,
-      backgroundColor: theme?.colors?.background || "#1e293b", color: theme?.colors?.text?.primary || "#f8fafc",
-      cursor: "pointer", fontSize: "0.9rem", fontWeight: 500, textDecoration: "none",
-    },
-    primary: { padding: "0.45rem 0.95rem", borderRadius: 6, backgroundColor: "#67e8f9", color: "#020617", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" },
-  };
-
+export default function Navbar({ onToggleTheme, isDark }) {
+  // isAuthenticated is the real signal; `user` is a guest object for signed-out visitors.
+  const { isAuthenticated, loading } = useAuth();
   return (
-    <nav style={styles.wrapper} aria-label="Main">
-      <Link to="/" style={styles.brand}>Nexus Core</Link>
-      <div style={styles.actions}>
-        <NavLink to="/solutions/lead-follow-up-automation" style={styles.link}>LeadRescue</NavLink>
-        <NavLink to="/supportops" style={styles.link}>SupportOps</NavLink>
-        <a href="https://socialops.nexusthecore.com" style={styles.link}>SocialOps</a>
-        <NavLink to="/tools" style={styles.link}>Free Tools</NavLink>
-        <NavLink to="/blog" style={styles.link}>Blog</NavLink>
-        <NavLink to="/pricing" style={styles.link}>Pricing</NavLink>
-        <NavLink to="/contact" style={styles.link}>Contact</NavLink>
-        {!loading && !isAuthenticated && (
-          <>
-            <Link to="/login" style={styles.button}>Sign in</Link>
-            <Link to="/register" style={styles.primary}>Get started</Link>
-          </>
-        )}
-        <button type="button" style={styles.button} onClick={onToggleTheme} aria-label="Toggle colour theme">
-          {isDark ? "Light" : "Dark"}
-        </button>
+    <nav aria-label="Main" className="relative z-30 border-b border-white/[0.07] bg-[#07111f] px-5 py-3 md:px-8">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+        <Link to="/" className="text-xl font-black text-cyan-300">Nexus Core</Link>
+        <div className="flex flex-wrap items-center gap-1">
+          <NavLink to="/agents" className={link}>Agents</NavLink>
+          <NavLink to="/playbooks" className={link}>Playbooks</NavLink>
+          <NavLink to="/pricing" className={link}>Pricing</NavLink>
+          <details className="group relative">
+            <summary className={`${link} cursor-pointer list-none`}>Resources ▾</summary>
+            <div className="absolute right-0 mt-1 w-44 rounded-xl border border-white/10 bg-[#0b192a] p-2 text-sm shadow-xl">
+              {[["Free tools", "/tools"], ["Blog", "/blog"], ["Docs", "/docs"], ["Enterprise", "/enterprise"], ["Contact", "/contact"]].map(([l, to]) => <Link key={to} to={to} className="block rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white">{l}</Link>)}
+            </div>
+          </details>
+          <Link to="/try" className="ml-1 rounded-lg border border-cyan-300/40 px-3 py-2 text-sm font-bold text-cyan-200 hover:bg-cyan-300/10">Try it live</Link>
+          {!loading && !isAuthenticated && (<><Link to="/login" className={link}>Sign in</Link><Link to="/register" className="rounded-lg bg-cyan-300 px-4 py-2 text-sm font-black text-slate-950 hover:bg-cyan-200">Start free</Link></>)}
+          {!loading && isAuthenticated && <Link to="/dashboard" className="rounded-lg bg-cyan-300 px-4 py-2 text-sm font-black text-slate-950 hover:bg-cyan-200">Dashboard</Link>}
+          <button type="button" onClick={onToggleTheme} aria-label="Toggle colour theme" className="rounded-md px-3 py-2 text-sm text-slate-400 hover:text-white">{isDark ? "Light" : "Dark"}</button>
+        </div>
       </div>
     </nav>
   );
