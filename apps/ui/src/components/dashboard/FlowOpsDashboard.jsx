@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { welcomeDone } from "../WelcomePage.jsx";
 import {
   Activity, ArrowRight, Bot, CheckCircle2, CircleAlert, Clock3,
   GitBranch, Layers3, Play, Radio, RefreshCw, Target, Workflow, Zap,
@@ -81,12 +82,13 @@ export default function FlowOpsDashboard() {
 
   return <main className="min-h-[calc(100vh-4rem)] bg-[#06101e] px-4 py-6 text-slate-300 sm:px-6 lg:px-8">
     <div className="mx-auto max-w-7xl space-y-7">
+      {!welcomeDone() && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-300/25 bg-cyan-300/10 px-5 py-4 text-sm text-cyan-50"><span>New here? The setup guide gets your first agent working in a few minutes.</span><Link to="/welcome" className="font-black uppercase tracking-wider text-cyan-200 hover:text-white">Open the setup guide →</Link></div>}
       <header className="relative overflow-hidden rounded-3xl border border-cyan-400/15 bg-gradient-to-br from-[#10243a] via-[#0b192b] to-[#10152a] p-6 sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl"/>
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl"><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[.18em] text-cyan-200"><Workflow size={13}/> Nexus Core · FlowOps</div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Workflow command center</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">Design goals, orchestrate pipelines, monitor executions and follow every event from one operational workspace.</p>
+            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Workspace overview</h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">See what your agents are doing and what needs your attention. Custom pipelines (FlowOps) live here too.</p>
           </div>
           <div className="flex flex-wrap gap-2"><button onClick={refresh} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.08] disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""}/> Refresh</button><Link to="/goals" className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 text-xs font-bold text-slate-950 transition hover:bg-cyan-200"><Target size={15}/> Create a goal</Link></div>
         </div>

@@ -56,7 +56,10 @@ export default function Register() {
 
       const requested = safeNexusDestination(new URLSearchParams(location.search).get("next") || location.state?.from);
       const serverTarget = safeNexusDestination(result.redirectTo);
-      navigate(requested || serverTarget || "/dashboard", { replace: true });
+      // New accounts land on the guided /welcome page, not the pipeline console. An explicit ?next= or a specific server target still wins.
+      const agent = new URLSearchParams(location.search).get("agent");
+      const welcome = `/welcome${agent ? `?agent=${encodeURIComponent(agent)}` : ""}`;
+      navigate(requested || (serverTarget && serverTarget !== "/dashboard" ? serverTarget : "") || welcome, { replace: true });
     } catch (error) {
       console.error("Nexus Core registration failed:", error);
       const message = error instanceof TypeError

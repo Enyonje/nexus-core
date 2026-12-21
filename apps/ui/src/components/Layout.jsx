@@ -2,30 +2,31 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import {
-  LayoutDashboard, TrendingUp, Users, Headset, Workflow, Bot, Store,
+  LayoutDashboard, Rocket, TrendingUp, Users, Headset, Workflow, Bot, Store,
   Settings, CreditCard, Menu, X, ChevronRight, LogOut, Building2, Plug,
   Target, Sparkles, ShieldCheck, BarChart3
 } from "lucide-react";
 
 const groups = [
-  { label: "Workspace", items: [{ name: "Overview", path: "/dashboard", icon: LayoutDashboard }, { name: "Business insights", path: "/insights", icon: BarChart3 }] },
+  { label: "Workspace", items: [{ name: "Get started", path: "/welcome", icon: Rocket }, { name: "Overview", path: "/dashboard", icon: LayoutDashboard }, { name: "Business insights", path: "/insights", icon: BarChart3 }] },
   { label: "Grow", items: [
-    { name: "Social media", path: "/agents", icon: TrendingUp, hint: "SocialOps" },
+    { name: "Social media", path: "/welcome?agent=socialops", icon: TrendingUp, hint: "SocialOps" },
     { name: "Marketing & growth", path: "/agents", icon: Target },
   ]},
   { label: "Sell", items: [
-    { name: "Leads & sales", path: "/agents", icon: Users, hint: "Sales Assistant AI" },
-    { name: "Sales workflows", path: "/goals", icon: Workflow },
+    { name: "Lead recovery", path: "/welcome?agent=leadrescue", icon: Users, hint: "LeadRescue AI" },
+    { name: "Leads & sales", path: "/welcome?agent=sales-assistant", icon: Users, hint: "Sales Assistant AI" },
+    { name: "Sales workflows", path: "/goals", icon: Workflow, hint: "Advanced" },
   ]},
   { label: "Serve", items: [
     { name: "Customer support", path: "/supportops", icon: Headset, hint: "SupportOps" },
   ]},
   { label: "Operate", items: [
-    { name: "Automations", path: "/goals", icon: Workflow },
+    { name: "Automations", path: "/goals", icon: Workflow, hint: "FlowOps" },
     { name: "Execution history", path: "/executions", icon: BarChart3, paid: true },
   ]},
   { label: "AI workforce", items: [
-    { name: "My AI employees", path: "/agents", icon: Bot },
+    { name: "My AI employees", path: "/welcome", icon: Bot },
     { name: "Agent marketplace", path: "/agents", icon: Store },
   ]},
   { label: "Management", items: [
